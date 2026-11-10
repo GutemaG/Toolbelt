@@ -37,7 +37,7 @@ enum Tool: String, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
-        case .launcher: "magnifyingglass"
+        case .launcher: "square.grid.3x3.fill"
         case .clipboard: "doc.on.clipboard"
         case .snippets: "text.quote"
         case .quickNote: "note.text"

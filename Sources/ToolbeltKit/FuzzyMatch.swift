@@ -4,7 +4,8 @@ import Foundation
 /// tests can run it without the app.
 public struct FuzzyMatch: Comparable, Sendable {
     /// 4 name starts with the query, 3 a word starts with it, 2 the name
-    /// contains it, 1 the letters appear in order. Higher is better.
+    /// contains it, 1 the letters appear in order, 0 a word starts with it
+    /// after fixing a typo (or the query is empty). Higher is better.
     public let tier: Int
     /// Ranks matches inside one tier: word starts hit, fewer gaps, shorter names.
     public let points: Int
@@ -13,8 +14,8 @@ public struct FuzzyMatch: Comparable, Sendable {
         (lhs.tier, lhs.points) < (rhs.tier, rhs.points)
     }
 
-    /// nil when the query's letters do not all appear in order in the name.
-    /// Case, accents, and spaces in the query are ignored.
+    /// nil when the query's letters do not all appear in order in the name and
+    /// it is more than a typo or two away. Case, accents, and spaces in the query are ignored.
     public static func match(_ query: String, in name: String) -> FuzzyMatch? {
         let q = Array(fold(query).filter { !$0.isWhitespace })
         let n = Array(fold(name))
@@ -36,8 +37,43 @@ public struct FuzzyMatch: Comparable, Sendable {
             last = i
             qi += 1
         }
-        guard qi == q.count else { return nil }
-        return FuzzyMatch(tier: 1, points: points * 100 + shortness)
+        if qi == q.count { return FuzzyMatch(tier: 1, points: points * 100 + shortness) }
+
+        // A typo: one for 4 to 7 letters, two from 8. Shorter queries stay exact.
+        let allowed = q.count >= 8 ? 2 : q.count >= 4 ? 1 : 0
+        let found = typos(q, in: n)
+        guard found <= allowed else { return nil }
+        return FuzzyMatch(tier: 0, points: (2 - found) * 100 + shortness)
+    }
+
+    /// The fewest typos (a wrong, missing, or extra letter, or two swapped)
+    /// between the query and the start of any word in the name.
+    static func typos(_ q: [Character], in n: [Character]) -> Int {
+        func isWordChar(_ c: Character) -> Bool { c.isLetter || c.isNumber }
+        var best = Int.max
+        for start in n.indices where isWordChar(n[start]) && (start == 0 || !isWordChar(n[start - 1])) {
+            let text = Array(n[start...].filter(isWordChar).prefix(q.count + 2))
+            best = min(best, prefixDistance(q, text))
+        }
+        return best
+    }
+
+    /// Edits to turn the query into the closest start of `text`; a swap of
+    /// two neighbors counts as one.
+    static func prefixDistance(_ q: [Character], _ text: [Character]) -> Int {
+        var d = [[Int]](repeating: [Int](repeating: 0, count: text.count + 1), count: q.count + 1)
+        for i in 0...q.count { d[i][0] = i }
+        for j in 0...text.count { d[0][j] = j }
+        for i in stride(from: 1, through: q.count, by: 1) {
+            for j in stride(from: 1, through: text.count, by: 1) {
+                let cost = q[i - 1] == text[j - 1] ? 0 : 1
+                d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
+                if i > 1, j > 1, q[i - 1] == text[j - 2], q[i - 2] == text[j - 1] {
+                    d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1)
+                }
+            }
+        }
+        return d[q.count].min() ?? q.count
     }
 
     static func fold(_ text: String) -> String {

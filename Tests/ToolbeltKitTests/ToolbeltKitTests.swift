@@ -18,6 +18,28 @@ func fuzzyFinds(_ query: String, name: String) {
     #expect(FuzzyMatch.match("ts", in: "Safari") == nil)
 }
 
+@Test("Typos still find the app", arguments: [
+    ("safsri", "Safari"),     // wrong letter
+    ("teelgram", "Telegram"), // extra letter
+    ("tlegeram", "Telegram"), // swapped letters
+    ("outlpok", "Microsoft Outlook"),
+    ("visul studoi", "Visual Studio Code"),
+])
+func typosFind(_ query: String, name: String) {
+    #expect(FuzzyMatch.match(query, in: name)?.tier == 0)
+}
+
+@Test func typosHaveLimits() {
+    #expect(FuzzyMatch.match("sfr", in: "Mail") == nil)           // three letters must be exact
+    #expect(FuzzyMatch.match("sxfxri", in: "Safari") == nil)      // two typos in six letters
+    #expect(FuzzyMatch.match("zzzzzz", in: "Telegram") == nil)
+    let typo = FuzzyMatch.match("safsri", in: "Safari")!
+    let inOrder = FuzzyMatch.match("sfri", in: "Safari")!
+    #expect(inOrder > typo)
+    let apps = [LaunchCandidate(name: "Safari", path: "/s"), LaunchCandidate(name: "Messages", path: "/m", launchCount: 40)]
+    #expect(LauncherRanking.rank(apps, query: "safsri").map(\.name) == ["Safari"])
+}
+
 @Test func prefixBeatsFuzzy() {
     let prefix = FuzzyMatch.match("te", in: "Telegram")!
     let word = FuzzyMatch.match("te", in: "Microsoft Teams")!

@@ -776,6 +776,18 @@ UX:
 - Words: "Ready", "Limited", "Not on This Mac"
 Status: done
 
+### S-095 Find an app when I mistype its name
+As the user, I type "safsri" or "tlegeram" in the Launcher and still get Safari or Telegram, below anything that matches exactly.
+Acceptance:
+- [unit] One wrong, missing, extra or swapped letter is forgiven from 4 letters, two from 8; 3 letters stay exact; a typo ranks below any in-order match.
+- [self] "safsri" finds Safari first among this Mac's apps.
+- [snap] The Launcher's tile shows a grid of apps instead of a magnifying glass.
+UX:
+- Flow: type in the Launcher; Return opens the top result.
+- Surface: the Launcher list, unchanged. World Clock's city search gets the same forgiveness.
+- Words: none new.
+Status: done
+
 ## Later
 
 - Snippets: saved text with a keyword.

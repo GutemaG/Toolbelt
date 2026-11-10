@@ -101,7 +101,7 @@ enum KnockAction: String, CaseIterable, Identifiable {
         case .rightHalf: "rectangle.righthalf.filled"
         case .maximize: "rectangle.fill"
         case .missionControl: "squares.below.rectangle"
-        case .launcher: "magnifyingglass"
+        case .launcher: "square.grid.3x3.fill"
         case .clipboard: "doc.on.clipboard"
         case .lockScreen: "lock"
         case .sleepDisplay: "moon.zzz"

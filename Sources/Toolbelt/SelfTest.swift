@@ -74,6 +74,9 @@ enum SelfTest {
             let ranked = LauncherRanking.rank(scanned.map { LaunchCandidate(name: $0.name, path: $0.path,
                                                                              launchCount: $0.name == "Safari" ? 2 : 0) }, query: "")
             check("Frequent lists opened apps", ranked.first?.name == "Safari")
+            // S-095 typos
+            let typo = LauncherRanking.rank(scanned.map { LaunchCandidate(name: $0.name, path: $0.path) }, query: "safsri")
+            check("a typo still finds Safari", typo.first?.name == "Safari", typo.prefix(3).map(\.name).joined(separator: ", "))
 
             // S-027 pinned apps
             let finder = "/System/Library/CoreServices/Finder.app", notes = "/System/Applications/Notes.app"
