@@ -4,7 +4,7 @@ import SwiftUI
 /// Every tool in Toolbelt. Settings pages, menu bar icons, shortcuts and the
 /// panel picker all read from this, so a new tool shows up everywhere at once.
 enum Tool: String, CaseIterable, Identifiable {
-    case launcher, clipboard, snippets, quickNote, screenshots, recording, colors, camera, windows, timer, pomodoro, calendar, worldClock, nowPlaying, sound, mixer, toggles, knock, system, info, networkSpeed, keepAwake
+    case launcher, clipboard, snippets, quickNote, screenshots, recording, colors, camera, windows, timer, pomodoro, breaks, calendar, worldClock, nowPlaying, sound, mixer, toggles, knock, system, info, networkSpeed, keepAwake
 
     var id: String { rawValue }
 
@@ -21,6 +21,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .windows: "Windows"
         case .timer: "Timer"
         case .pomodoro: "Pomodoro"
+        case .breaks: "Breaks"
         case .calendar: "Calendar"
         case .nowPlaying: "Now Playing"
         case .worldClock: "World Clock"
@@ -48,6 +49,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .windows: "rectangle.split.2x1"
         case .timer: "timer"
         case .pomodoro: "hourglass"
+        case .breaks: "eye"
         case .calendar: "calendar"
         case .nowPlaying: "music.note"
         case .worldClock: "globe"
@@ -76,6 +78,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .windows: "Snap the front window to halves, thirds or full size."
         case .timer: "Count down, with the time left in the menu bar."
         case .pomodoro: "Focus and take breaks in turn, with the time left in the menu bar."
+        case .breaks: "Rest your eyes every so often, except in calls, videos and anything you choose."
         case .calendar: "The month and your events, with a join button for calls."
         case .nowPlaying: "See and control the song in Music or Spotify."
         case .worldClock: "See the time in other cities, with one in the menu bar."
@@ -104,6 +107,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .windows: .indigo
         case .timer: .green
         case .pomodoro: .orange
+        case .breaks: .mint
         case .calendar: .red
         case .nowPlaying: .pink
         case .worldClock: .teal
@@ -131,6 +135,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .windows: "Snap windows"
         case .timer: "Start a timer"
         case .pomodoro: "Focus, then take a break"
+        case .breaks: "Rest your eyes"
         case .calendar: "See the month and your events"
         case .nowPlaying: "Control what's playing"
         case .worldClock: "See the time in other cities"

@@ -62,6 +62,7 @@ struct SettingsView: View {
             case .windows: ToolSettings(tool: .windows)
             case .timer: ToolSettings(tool: .timer)
             case .pomodoro: ToolSettings(tool: .pomodoro)
+            case .breaks: ToolSettings(tool: .breaks)
             case .calendar: ToolSettings(tool: .calendar)
             case .nowPlaying: ToolSettings(tool: .nowPlaying)
             case .worldClock: ToolSettings(tool: .worldClock)
@@ -102,7 +103,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
 
 /// The Settings pages. Snapshot mode walks through every case.
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case settings, launcher, clipboard, snippets, quickNote, screenshots, recording, colors, camera, windows, timer, pomodoro, calendar, worldClock, nowPlaying, sound, mixer, toggles, knock, system, info, networkSpeed, keepAwake, appearance, compatibility
+    case settings, launcher, clipboard, snippets, quickNote, screenshots, recording, colors, camera, windows, timer, pomodoro, breaks, calendar, worldClock, nowPlaying, sound, mixer, toggles, knock, system, info, networkSpeed, keepAwake, appearance, compatibility
 
     var id: String { rawValue }
 
@@ -114,7 +115,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .launcher, .clipboard, .snippets, .quickNote: .input
         case .screenshots, .recording, .colors, .camera: .capture
         case .windows: .windows
-        case .timer, .pomodoro, .calendar, .worldClock, .nowPlaying, .sound, .mixer, .toggles, .knock, .system, .info, .networkSpeed, .keepAwake: .tools
+        case .timer, .pomodoro, .breaks, .calendar, .worldClock, .nowPlaying, .sound, .mixer, .toggles, .knock, .system, .info, .networkSpeed, .keepAwake: .tools
         case .appearance, .compatibility: .app
         }
     }
@@ -480,6 +481,8 @@ struct ToolSettings: View {
             InfoOptions()
         case .pomodoro:
             PomodoroOptions()
+        case .breaks:
+            BreakOptions()
         case .nowPlaying:
             NowPlayingOptions()
         case .quickNote:

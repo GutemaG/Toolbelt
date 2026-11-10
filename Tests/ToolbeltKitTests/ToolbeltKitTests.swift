@@ -747,3 +747,65 @@ private func gregorian(firstWeekday: Int) -> Calendar {
     #expect(tools.allSatisfy { !CompatibilityRules.requirement(forTool: $0).isEmpty })
     #expect(CompatibilityRules.requirement(forTool: "knock").contains("MacBook"))
 }
+
+@Test func breaksLongEveryFew() {
+    #expect(!BreakRules.isLong(breakNumber: 1, longEvery: 3))
+    #expect(BreakRules.isLong(breakNumber: 3, longEvery: 3))
+    #expect(BreakRules.isLong(breakNumber: 6, longEvery: 3))
+    #expect(!BreakRules.isLong(breakNumber: 3, longEvery: 0))
+}
+
+@Test func breaksFollowYourHours() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "UTC")!
+    func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+        // 2026-11-09 is a Monday, 2026-11-14 a Saturday.
+        calendar.date(from: DateComponents(year: 2026, month: 11, day: day, hour: hour, minute: minute))!
+    }
+    var plan = BreakPlan()
+    #expect(BreakRules.isWithinHours(plan, at: at(9, 3), calendar: calendar))
+    plan.limitHours = true
+    #expect(BreakRules.isWithinHours(plan, at: at(9, 9), calendar: calendar))
+    #expect(!BreakRules.isWithinHours(plan, at: at(9, 18), calendar: calendar))
+    #expect(!BreakRules.isWithinHours(plan, at: at(9, 8, 59), calendar: calendar))
+    plan.weekdaysOnly = true
+    #expect(!BreakRules.isWithinHours(plan, at: at(14, 10), calendar: calendar))
+    plan.weekdaysOnly = false
+    plan.startMinute = 22 * 60
+    plan.endMinute = 2 * 60
+    #expect(BreakRules.isWithinHours(plan, at: at(9, 23), calendar: calendar))
+    #expect(BreakRules.isWithinHours(plan, at: at(9, 1), calendar: calendar))
+    #expect(!BreakRules.isWithinHours(plan, at: at(9, 12), calendar: calendar))
+    plan.endMinute = plan.startMinute
+    #expect(BreakRules.isWithinHours(plan, at: at(9, 12), calendar: calendar))
+}
+
+@Test func breaksPauseOnlyForChosenReasons() {
+    #expect(BreakRules.pause(happening: [.video, .meeting], enabled: Set(BreakPause.allCases)) == .meeting)
+    #expect(BreakRules.pause(happening: [.video], enabled: [.meeting]) == nil)
+    #expect(BreakRules.pause(happening: [], enabled: Set(BreakPause.allCases)) == nil)
+}
+
+@Test func breaksCountOnlyScreenTime() {
+    #expect(BreakRules.step(idle: 2, paused: false, withinHours: true) == .count)
+    #expect(BreakRules.step(idle: 2, paused: true, withinHours: true) == .hold)
+    #expect(BreakRules.step(idle: 2, paused: false, withinHours: false) == .hold)
+    #expect(BreakRules.step(idle: 90, paused: false, withinHours: true) == .hold)
+    #expect(BreakRules.step(idle: 200, paused: true, withinHours: true) == .reset)
+}
+
+@Test func breaksSkipByStrictness() {
+    #expect(BreakRules.canSkip(.relaxed, elapsed: 0))
+    #expect(!BreakRules.canSkip(.balanced, elapsed: 2))
+    #expect(BreakRules.canSkip(.balanced, elapsed: 5))
+    #expect(!BreakRules.canSkip(.strict, elapsed: 600))
+    #expect(BreakRules.snoozesLeft(used: 1, allowed: 3) == 2)
+    #expect(BreakRules.snoozesLeft(used: 5, allowed: 3) == 0)
+}
+
+@Test func breaksWriteLengths() {
+    #expect(BreakRules.lengthTitle(20) == "20 sec")
+    #expect(BreakRules.lengthTitle(90) == "1 min 30 sec")
+    #expect(BreakRules.lengthTitle(300) == "5 min")
+    #expect(BreakRules.timeTitle(minute: 13 * 60 + 5, locale: Locale(identifier: "en_GB")) == "13:05")
+}

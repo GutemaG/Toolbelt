@@ -508,6 +508,58 @@ enum SelfTest {
             try? await Task.sleep(for: .seconds(1.7))
             check("a hidden window stops counting as shown", !hiddenShown.isShown)
 
+            // S-096 Breaks: counting, the break screen, skipping, snoozes and waiting
+            let breaks = BreakTool.shared
+            check("breaks start off", !breaks.isOn)
+            breaks.plan.every = 3
+            breaks.plan.warning = 0
+            breaks.plan.strictness = .balanced
+            breaks.pausesFor = []
+            breaks.idleOverride = 0
+            breaks.isOn = true
+            for _ in 0..<6 where !breaks.isOnBreak { breaks.step() }
+            check("screen time brings a break", breaks.isOnBreak)
+            check("the break covers every screen", BreakScreen.windows.count == NSScreen.screens.count,
+                  "\(BreakScreen.windows.count) of \(NSScreen.screens.count)")
+            breaks.skip()
+            check("a balanced break can't be skipped at once", breaks.isOnBreak)
+            breaks.plan.strictness = .relaxed
+            breaks.skip()
+            check("a relaxed break can be skipped", !breaks.isOnBreak && BreakScreen.windows.isEmpty && breaks.skippedToday == 1)
+            let snoozes = breaks.snoozesLeft
+            breaks.startBreak()
+            breaks.snooze(minutes: 5)
+            check("a snooze ends the break and uses one up", !breaks.isOnBreak && breaks.snoozesLeft == snoozes - 1)
+            breaks.startBreak()
+            breaks.finishBreak()
+            check("a finished break counts", breaks.takenToday == 1 && breaks.worked == 0)
+            breaks.plan.every = 600
+            breaks.step()
+            let counted = breaks.worked
+            breaks.idleOverride = BreakRules.idleStops + 1
+            breaks.step()
+            check("a minute without input holds the count", breaks.worked == counted)
+            breaks.idleOverride = BreakRules.awayResets + 1
+            breaks.step()
+            check("time away counts as a break", breaks.worked == 0)
+            breaks.idleOverride = 0
+            breaks.pause(for: 3600)
+            breaks.step()
+            check("a pause holds the count", breaks.worked == 0 && breaks.holdReason?.hasPrefix("Paused until") == true)
+            breaks.resume()
+            let happening = BreakSignals.happening(chosenApps: [])
+            check("reading what's happening needs no permission", true, happening.map(\.rawValue).sorted().joined(separator: ", "))
+            if let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier {
+                breaks.chosenApps = [front]
+                breaks.pausesFor = [.chosenApp]
+                breaks.readSignalsNow()
+                breaks.step()
+                check("a chosen app in front makes breaks wait", breaks.autoPause == .chosenApp && breaks.worked == 0, front)
+            }
+            breaks.isOn = false
+            check("turning breaks off clears everything", !breaks.isOnBreak && BreakScreen.windows.isEmpty && breaks.menuBarText == nil)
+            breaks.idleOverride = nil
+
             // S-092 Network Speed: speeds from counters, samples only, and no test goes online
             let net = NetworkSpeed.shared
             let realCounters = NetworkCounters.read()

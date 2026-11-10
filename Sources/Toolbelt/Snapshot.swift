@@ -206,6 +206,39 @@ enum Snapshot {
                     try? await Task.sleep(for: .seconds(0.8))
                     capture(to: "\(dir)/pomodoro-alert-\(mode).png", window: PomodoroAlert.panel)
                     PomodoroAlert.hide()
+                    let breaks = BreakTool.shared
+                    PanelController.shared.show(.breaks)
+                    try? await Task.sleep(for: .seconds(0.8))
+                    capture(to: "\(dir)/panel-breaks-off-\(mode).png", window: PanelController.shared.panel)
+                    breaks.idleOverride = 0
+                    breaks.pausesFor = []
+                    breaks.isOn = true
+                    for _ in 0..<300 { breaks.step() }
+                    try? await Task.sleep(for: .seconds(0.8))
+                    capture(to: "\(dir)/panel-breaks-on-\(mode).png", window: PanelController.shared.panel)
+                    breaks.pausesFor = [.chosenApp]
+                    breaks.chosenApps = [NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""]
+                    breaks.readSignalsNow()
+                    breaks.step()
+                    try? await Task.sleep(for: .seconds(0.8))
+                    capture(to: "\(dir)/panel-breaks-waiting-\(mode).png", window: PanelController.shared.panel)
+                    PanelController.shared.hide()
+                    BreakWarning.show()
+                    try? await Task.sleep(for: .seconds(0.8))
+                    capture(to: "\(dir)/breaks-warning-\(mode).png", window: BreakWarning.panel)
+                    BreakWarning.hide()
+                    breaks.startBreak()
+                    try? await Task.sleep(for: .seconds(1.2))
+                    if let screen = BreakScreen.windows.first { capture(to: "\(dir)/breaks-screen-\(mode).png", window: screen) }
+                    breaks.plan.strictness = .relaxed
+                    breaks.finishBreak()
+                    breaks.startBreak()
+                    breaks.startBreak()
+                    try? await Task.sleep(for: .seconds(1.2))
+                    if let screen = BreakScreen.windows.first { capture(to: "\(dir)/breaks-screen-skip-\(mode).png", window: screen) }
+                    breaks.plan.strictness = .balanced
+                    breaks.isOn = false
+                    breaks.idleOverride = nil
                     CalendarTool.shared.usesSamples = false
                     CalendarTool.shared.access = .notAsked
                     PanelController.shared.show(.calendar)
@@ -255,7 +288,7 @@ enum Snapshot {
                 let window = NSWindow(contentRect: CGRect(x: 200, y: 200, width: 440, height: 480), styleMask: [.titled], backing: .buffered, defer: false)
                 window.contentView = host
                 window.orderFrontRegardless()
-                for (tool, mode) in [(Tool.knock, "light"), (.launcher, "dark"), (.worldClock, "light"), (.worldClock, "dark"), (.timer, "light"), (.timer, "dark"), (.pomodoro, "light"), (.pomodoro, "dark"), (.calendar, "light"), (.calendar, "dark"), (.nowPlaying, "light"), (.nowPlaying, "dark"), (.quickNote, "light"), (.quickNote, "dark"), (.networkSpeed, "light"), (.networkSpeed, "dark")] {
+                for (tool, mode) in [(Tool.knock, "light"), (.launcher, "dark"), (.worldClock, "light"), (.worldClock, "dark"), (.timer, "light"), (.timer, "dark"), (.pomodoro, "light"), (.pomodoro, "dark"), (.breaks, "light"), (.breaks, "dark"), (.calendar, "light"), (.calendar, "dark"), (.nowPlaying, "light"), (.nowPlaying, "dark"), (.quickNote, "light"), (.quickNote, "dark"), (.networkSpeed, "light"), (.networkSpeed, "dark")] {
                     NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
                     model.tool = tool
                     try? await Task.sleep(for: .seconds(0.8))
@@ -334,6 +367,19 @@ enum Snapshot {
                         try? await Task.sleep(for: .seconds(0.8))
                         capture(to: "\(dir)/settings-\(tab.rawValue)-\(mode).png", window: SettingsWindow.shared.window)
                     }
+                    // Breaks is longer than the window: its middle and bottom too.
+                    model.settingsPage = .breaks
+                    try? await Task.sleep(for: .seconds(0.8))
+                    if let scroll = Self.scrollViews(in: SettingsWindow.shared.window?.contentView)
+                        .max(by: { ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0) }) {
+                        for (part, fraction) in [("middle", 0.5), ("bottom", 1.0)] {
+                            let room = (scroll.documentView?.frame.height ?? 0) - scroll.contentView.bounds.height
+                            scroll.contentView.scroll(to: NSPoint(x: 0, y: max(room, 0) * fraction))
+                            scroll.reflectScrolledClipView(scroll.contentView)
+                            try? await Task.sleep(for: .seconds(0.6))
+                            capture(to: "\(dir)/settings-breaks-\(part)-\(mode).png", window: SettingsWindow.shared.window)
+                        }
+                    }
                 }
             }
             print("SNAPSHOT done \(dir)")
@@ -358,6 +404,11 @@ enum Snapshot {
     /// look exactly as on screen. That needs Screen Recording permission for
     /// the app that started this one (your terminal, or Claude). Without it,
     /// falls back to drawing the view hierarchy, which leaves glass blank.
+    private static func scrollViews(in view: NSView?) -> [NSScrollView] {
+        guard let view else { return [] }
+        return (view as? NSScrollView).map { [$0] } ?? [] + view.subviews.flatMap { scrollViews(in: $0) }
+    }
+
     private static func capture(to path: String, window: NSWindow?) {
         // Another app can hide this one while snapshots run (computer use hides
         // apps it does not control). Hidden windows cannot be captured.

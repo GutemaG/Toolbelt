@@ -5,11 +5,11 @@ import ToolbeltKit
 /// Every global shortcut Toolbelt registers. Each belongs to a tool, has a
 /// default, and can be changed or cleared in that tool's Settings page.
 enum ShortcutID: Hashable, Identifiable {
-    case launcher, clipboard, snippets, quickNote, shotArea, shotScreen, shotText, shotScroll, record, color
+    case launcher, clipboard, snippets, quickNote, shotArea, shotScreen, shotText, shotScroll, record, color, breakNow
     case window(WindowPosition)
 
     static var all: [ShortcutID] {
-        [.launcher, .clipboard, .snippets, .quickNote, .shotArea, .shotScreen, .shotText, .shotScroll, .record, .color]
+        [.launcher, .clipboard, .snippets, .quickNote, .shotArea, .shotScreen, .shotText, .shotScroll, .record, .color, .breakNow]
             + WindowPosition.allCases.map(ShortcutID.window)
     }
 
@@ -28,6 +28,7 @@ enum ShortcutID: Hashable, Identifiable {
         case .shotScroll: "shot.scroll"
         case .record: "record"
         case .color: "color"
+        case .breakNow: "breakNow"
         case .window(let position): "window." + position.rawValue
         }
     }
@@ -44,6 +45,7 @@ enum ShortcutID: Hashable, Identifiable {
         case .shotScroll: "Capture a scrolling area"
         case .record: "Start or stop recording"
         case .color: "Pick a color"
+        case .breakNow: "Take a break now"
         case .window(let position): position.title
         }
     }
@@ -57,6 +59,7 @@ enum ShortcutID: Hashable, Identifiable {
         case .shotArea, .shotScreen, .shotText, .shotScroll: .screenshots
         case .record: .recording
         case .color: .colors
+        case .breakNow: .breaks
         case .window: .windows
         }
     }
@@ -74,6 +77,7 @@ enum ShortcutID: Hashable, Identifiable {
         case .shotScroll: return KeyCombo(keyCode: 22, modifiers: ctrlShift)
         case .record: return KeyCombo(keyCode: 23, modifiers: ctrlShift)
         case .color: return KeyCombo(keyCode: 8, modifiers: ctrlShift)
+        case .breakNow: return nil
         case .window(let position): return KeyCombo(keyCode: position.shortcut.keyCode, modifiers: KeyCombo.control | KeyCombo.option)
         }
     }
@@ -91,6 +95,7 @@ enum ShortcutID: Hashable, Identifiable {
         case .shotScroll: ScrollCapture.shared.toggle()
         case .record: Recorder.shared.toggle()
         case .color: ColorPicker.shared.pick()
+        case .breakNow: BreakTool.shared.takeBreakNow()
         case .window(let position): WindowSnapper.shared.snap(position)
         }
     }

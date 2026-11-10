@@ -788,6 +788,19 @@ UX:
 - Words: none new.
 Status: done
 
+### S-096 Rest my eyes without breaks interrupting calls or videos
+As the user, after a stretch of screen time Toolbelt covers the screen and asks me to look away for a few seconds, with a longer break every few, and it waits while I'm in a call, watching a video, recording, in full screen or in an app I choose.
+Acceptance:
+- [unit] Every nth break is long; hours can run past midnight and skip weekends; only chosen pause reasons count; a minute idle holds the count and 3 minutes away resets it; Relaxed skips at once, Balanced after 5 seconds, Strict never; snoozes run out.
+- [self] Screen time brings a break that covers every screen; Balanced can't skip at once and Relaxed can; a snooze ends the break and uses one up; idle and a pause hold the count; time away resets it; a chosen app in front makes breaks wait; turning off clears everything.
+- [snap] panel-breaks-off/on/waiting, breaks-warning, breaks-screen and breaks-screen-skip, popover-breaks, settings-breaks with its middle and bottom.
+- [manual] A real call (microphone or camera on) and a playing video make breaks wait; Esc twice skips when allowed.
+UX:
+- Flow: Breaks tool -> Turn On Breaks. A banner warns before a break (Start Now, +1 Min, +5 Min), then the break screen counts down. Break Now, Pause 1 Hour and Resume in the tool, the icon's right-click menu and a shortcut you choose.
+- Surface: a blurred full-screen panel on every display that takes the keyboard without activating Toolbelt; Settings > Breaks for the schedule, long breaks, skipping, what to wait for, hours and more.
+- Words: "Rest Your Eyes", "Time for a Longer Break", "Break Now", "Pause 1 Hour", "Wait While I’m…"
+Status: done
+
 ## Later
 
 - Snippets: saved text with a keyword.

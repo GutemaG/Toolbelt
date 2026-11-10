@@ -123,6 +123,8 @@ extension ToolbeltView {
             }
         case (124, true) where tool == .pomodoro: PomodoroTool.shared.skip() // Command-Right
         case (15, true) where tool == .pomodoro: PomodoroTool.shared.reset() // Command-R
+        case (36, _) where tool == .breaks, (76, _) where tool == .breaks: BreakTool.shared.takeBreakNow() // Return
+        case (35, true) where tool == .breaks && BreakTool.shared.isOn: BreakTool.shared.togglePause() // Command-P
         case (36, _) where tool == .networkSpeed, (76, _) where tool == .networkSpeed: NetworkSpeed.shared.toggleTest() // Return
         case (36, _) where tool == .nowPlaying, (76, _) where tool == .nowPlaying: NowPlaying.shared.send(.playPause) // Return
         case (123, false) where tool == .nowPlaying && query.isEmpty: NowPlaying.shared.send(.previous) // Left

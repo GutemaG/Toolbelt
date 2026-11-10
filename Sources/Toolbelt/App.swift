@@ -50,6 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         model.apps.refresh()
         _ = AppUpdater.shared
+        BreakTool.shared.startIfOn()
         ToolPrefs.shared.onChange = { [weak self] in self?.apply() }
         apply()
     }
@@ -68,6 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if prefs.enabled.contains(.clipboard) { model.clipboard.start() } else { model.clipboard.stop() }
         if !prefs.enabled.contains(.keepAwake), KeepAwake.shared.isOn { KeepAwake.shared.stop() }
         if !prefs.enabled.contains(.recording), Recorder.shared.isRecording { Recorder.shared.stop() }
+        if !prefs.enabled.contains(.breaks), BreakTool.shared.isOn { BreakTool.shared.isOn = false }
         Knock.shared.setEnabled(prefs.enabled.contains(.knock))
         if prefs.enabled.contains(.mixer) { VolumeMixer.shared.resume() } else { VolumeMixer.shared.stopAll() }
         SystemMonitor.shared.menuBar = prefs.enabled.contains(.system) && prefs.ownIcon.contains(.system)
@@ -149,7 +151,7 @@ final class StatusItems {
         // The city's time and the time left sit on their tool's own icon, or
         // side by side on the Toolbelt icon without one.
         var onMain: [String] = []
-        for (tool, text) in [(Tool.worldClock, WorldClock.shared.menuBarText), (.timer, TimerTool.shared?.menuBarText), (.pomodoro, PomodoroTool.shared.menuBarText), (.networkSpeed, NetworkSpeed.shared.menuBarText)] {
+        for (tool, text) in [(Tool.worldClock, WorldClock.shared.menuBarText), (.timer, TimerTool.shared?.menuBarText), (.pomodoro, PomodoroTool.shared.menuBarText), (.breaks, BreakTool.shared.menuBarText), (.networkSpeed, NetworkSpeed.shared.menuBarText)] {
             if let item = tools[tool] {
                 // A flag or a city name says what the icon would; the time alone needs it. The arrows say it too.
                 item.setTitle(text, hidesImage: tool == .networkSpeed || (tool == .worldClock && WorldClock.shared.menuBarStyle != .timeOnly))
@@ -341,6 +343,16 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             entry.representedObject = tool.rawValue
             menu.addItem(entry)
         }
+        let breaks = BreakTool.shared
+        if ToolPrefs.shared.enabled.contains(.breaks), breaks.isOn {
+            menu.addItem(.separator())
+            menu.addItem(withTitle: "Take a Break Now", action: #selector(takeBreak), keyEquivalent: "").target = self
+            menu.addItem(withTitle: breaks.isPausedByHand ? "Resume Breaks" : "Pause Breaks for 1 Hour",
+                         action: #selector(toggleBreaks), keyEquivalent: "").target = self
+            if !breaks.isPausedByHand {
+                menu.addItem(withTitle: "Pause Breaks Until Tomorrow", action: #selector(pauseBreaksForToday), keyEquivalent: "").target = self
+            }
+        }
         menu.addItem(.separator())
         menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",").target = self
         menu.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "u").target = self
@@ -355,6 +367,10 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             PanelController.shared.show(tool)
         }
     }
+
+    @objc private func takeBreak() { BreakTool.shared.takeBreakNow() }
+    @objc private func toggleBreaks() { BreakTool.shared.togglePause() }
+    @objc private func pauseBreaksForToday() { BreakTool.shared.pauseUntilTomorrow() }
 
     @objc private func checkForUpdates() {
         AppUpdater.shared.checkNow()

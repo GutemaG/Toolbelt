@@ -109,6 +109,8 @@ struct ToolbeltView: View {
                 InfoView(surface: surface, query: query)
             } else if tool == .pomodoro {
                 PomodoroView()
+            } else if tool == .breaks {
+                BreaksView()
             } else if tool == .calendar {
                 CalendarView(surface: surface, query: query)
             } else if tool == .nowPlaying {
@@ -184,7 +186,7 @@ struct ToolbeltView: View {
             if usesTitleMenu {
                 ToolMenuButton(tool: tool, isOpen: toolMenuOpen, action: toggleToolMenu)
             }
-            if tool == .camera || tool == .knock || tool == .quickNote || tool == .networkSpeed {
+            if tool == .camera || tool == .knock || tool == .quickNote || tool == .networkSpeed || tool == .breaks {
                 // Nothing to search: the row keeps the title, unless the switcher already says it.
                 if usesTitleMenu {
                     Spacer(minLength: 0)
