@@ -487,8 +487,9 @@ private final class BreakWindow: NSPanel {
 
     override init(contentRect: NSRect, styleMask: NSWindow.StyleMask, backing: NSWindow.BackingStoreType, defer flag: Bool) {
         super.init(contentRect: contentRect, styleMask: styleMask, backing: backing, defer: flag)
-        level = .screenSaver
-        isFloatingPanel = true
+        // Above the menu bar and the Dock, which draw over the screen saver level.
+        level = NSWindow.Level(rawValue: Int(CGShieldingWindowLevel()))
+        // Not isFloatingPanel: it would drop the level back to floating.
         hidesOnDeactivate = false
         becomesKeyOnlyIfNeeded = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
@@ -499,6 +500,9 @@ private final class BreakWindow: NSPanel {
     }
 
     override var canBecomeKey: Bool { true }
+
+    /// macOS moves windows down out of the menu bar; a break covers it too.
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 
     /// Esc twice in a row skips, when skipping is allowed.
     override func keyDown(with event: NSEvent) {

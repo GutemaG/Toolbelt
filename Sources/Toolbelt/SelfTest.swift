@@ -521,6 +521,9 @@ enum SelfTest {
             check("screen time brings a break", breaks.isOnBreak)
             check("the break covers every screen", BreakScreen.windows.count == NSScreen.screens.count,
                   "\(BreakScreen.windows.count) of \(NSScreen.screens.count)")
+            check("the break covers each whole screen, menu bar included", BreakScreen.windows.allSatisfy { window in
+                NSScreen.screens.contains { $0.frame == window.frame } && window.level.rawValue > NSWindow.Level.mainMenu.rawValue
+            }, BreakScreen.windows.map { "\($0.frame) level \($0.level.rawValue)" }.joined(separator: ", "))
             breaks.skip()
             check("a balanced break can't be skipped at once", breaks.isOnBreak)
             breaks.plan.strictness = .relaxed
