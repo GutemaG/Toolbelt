@@ -73,15 +73,20 @@ extension AppModel {
     /// The editor changed. The words go to the note now; the formatting, and
     /// the save to disk, a moment after typing stops.
     func noteEdited(_ view: NoteTextView) {
+        noteTextView = view
+        if let other = unsavedNoteView, other !== view { saveNotes() }
+        unsavedNoteView = view
         let text = view.string
         if let id = view.noteID, let note = note(id: id) {
             note.text = text
             note.updatedAt = .now
+            view.syncedAt = note.updatedAt
         } else {
             guard !text.isEmpty else { return }
             let note = QuickNote(text: text)
             context.insert(note)
             view.noteID = note.uuid
+            view.syncedAt = note.updatedAt
             currentNoteID = note.uuid
             writingNewNote = false
         }
@@ -98,10 +103,11 @@ extension AppModel {
     func saveNotes() {
         noteSaveTask?.cancel()
         noteSaveTask = nil
-        if let view = noteTextView, view.isDirty, let id = view.noteID, let note = note(id: id), let storage = view.textStorage {
+        if let view = unsavedNoteView, view.isDirty, let id = view.noteID, let note = note(id: id), let storage = view.textStorage {
             note.rich = NoteArchive.encode(storage)
             view.isDirty = false
         }
+        unsavedNoteView = nil
         guard context.hasChanges else { return }
         do {
             try context.save()
@@ -235,7 +241,7 @@ extension AppModel {
 
     /// Runs a Format command on the editor, for the Aa menu and the shortcuts.
     func formatNote(_ command: NoteCommand) {
-        guard let view = noteTextView else { return }
+        guard let view = NSApp.keyWindow?.firstResponder as? NoteTextView ?? noteTextView else { return }
         NoteFormat.run(command, in: view)
         view.window?.makeFirstResponder(view)
     }

@@ -98,8 +98,12 @@ final class AppModel {
     /// Bumped to put the cursor in Quick Note's editor, or in its search field.
     var noteEditorFocus = 0
     var noteSearchFocus = 0
-    /// The editor on screen, so a save can take its formatting.
+    /// The editor last used: Format commands go to it. The panel and the
+    /// menu bar popover each have their own.
     @ObservationIgnored weak var noteTextView: NoteTextView?
+    /// The editor typed in since the last save. Held on to, so its formatting
+    /// is saved even if it closes first.
+    @ObservationIgnored var unsavedNoteView: NoteTextView?
     @ObservationIgnored var noteSaveTask: Task<Void, Never>?
     @ObservationIgnored var cachedNote: QuickNote?
     /// What Copy last put on the clipboard, for the self-test.

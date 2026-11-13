@@ -99,7 +99,7 @@ extension ToolbeltView {
     /// have the few shared keys: Escape, and Command with a tool number, T, comma or Q.
     func handleNoteKey(_ keyCode: UInt16, flags: NSEvent.ModifierFlags) -> Bool? {
         let command = flags.contains(.command), shift = flags.contains(.shift)
-        let writing = model.noteTextView.map { $0.window?.firstResponder === $0 } ?? false
+        let writing = window?.firstResponder is NoteTextView
         if command, writing, let format = Self.noteFormatKeys[shift ? -Int(keyCode) - 1 : Int(keyCode)] {
             model.formatNote(format)
             return true

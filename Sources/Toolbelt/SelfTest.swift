@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import AVFoundation
 import IOKit.ps
 import CoreImage
@@ -726,6 +727,21 @@ enum SelfTest {
             await press("b", keyCode: 11, .command)
             await press("z", keyCode: 6, .command)
             check("⌘Z undoes formatting", isBold(at: 0))
+            // Leave Quick Note at once, before the pause that saves, then come back.
+            model.noteTextView?.setSelectedRange(NSRange(location: 5, length: 5))
+            await press("b", keyCode: 11, .command)
+            model.tool = .launcher
+            try? await Task.sleep(for: .seconds(0.8))
+            model.tool = .quickNote
+            PanelController.shared.show(.quickNote)
+            try? await Task.sleep(for: .seconds(0.5))
+            check("formatting is kept after leaving Quick Note straight away", isBold(at: 0) && isBold(at: 6),
+                  "\(isBold(at: 0)) \(isBold(at: 6))")
+            PanelController.shared.hide()
+            PanelController.shared.show(.quickNote)
+            try? await Task.sleep(for: .seconds(0.5))
+            check("formatting is kept after closing and reopening the panel", isBold(at: 0) && isBold(at: 6))
+            model.noteTextView?.setSelectedRange(NSRange(location: 0, length: 4))
             await press("i", keyCode: 34, .command)
             check("⌘I makes it italic", (attribute(.font) as? NSFont).map { NSFontManager.shared.traits(of: $0).contains(.italicFontMask) } ?? false)
             await press("x", keyCode: 7, [.command, .shift])
@@ -739,6 +755,29 @@ enum SelfTest {
             check("⌘' makes a block quote", attribute(.noteQuote) != nil)
             await press("'", keyCode: 39, .command)
             check("⌘' again ends the quote", attribute(.noteQuote) == nil)
+
+            // Quick Note also lives in the menu bar popover: formatting typed in the panel
+            // must reach the saved note even when the popover's editor was made last.
+            PanelController.shared.hide()
+            let popover = NSWindow(contentRect: CGRect(x: 200, y: 200, width: 440, height: 480), styleMask: [.titled], backing: .buffered, defer: false)
+            popover.contentView = NSHostingView(rootView: ToolbeltView(surface: .popover, fixedTool: .quickNote)
+                .environment(model).modelContainer(model.container).themed())
+            popover.orderFrontRegardless()
+            try? await Task.sleep(for: .seconds(0.6))
+            popover.orderOut(nil)
+            PanelController.shared.show(.quickNote)
+            try? await Task.sleep(for: .seconds(0.4))
+            await press("n", keyCode: 45, .command)
+            await type("both editors")
+            model.noteTextView?.setSelectedRange(NSRange(location: 0, length: 4))
+            await press("b", keyCode: 11, .command)
+            let savedNote = model.currentNote()
+            try? await Task.sleep(for: .seconds(0.8))
+            let savedRich = NoteArchive.decode(savedNote?.rich)
+            check("formatting in the panel is saved while the popover has an editor too",
+                  savedRich.map { ($0.attribute(.font, at: 0, effectiveRange: nil) as? NSFont).map { NSFontManager.shared.traits(of: $0).contains(.boldFontMask) } ?? false } ?? false,
+                  savedRich == nil ? "nothing saved" : "saved without bold")
+            popover.contentView = nil
 
             await press("n", keyCode: 45, .command)
             await press("7", keyCode: 26, [.command, .shift])
@@ -774,7 +813,8 @@ enum SelfTest {
             check("a note from before formatting opens as its plain text", model.noteTextView?.string == older.text)
             let orderBefore = model.visibleNotes().map(\.uuid)
             await type(" ok")
-            check("the list holds still while you type", model.visibleNotes().map(\.uuid) == orderBefore && older.text.hasSuffix(" ok"))
+            check("the list holds still while you type", model.visibleNotes().map(\.uuid) == orderBefore && older.text.hasSuffix(" ok"),
+                  "\(model.visibleNotes().map { NoteRules.title($0.text) }) was \(orderBefore.count) notes; text: \(older.text)")
             await press("f", keyCode: 3, .command)
             try? await Task.sleep(for: .seconds(0.3))
             check("⌘F puts the cursor in the search field", !(PanelController.shared.panel.firstResponder is NoteTextView)

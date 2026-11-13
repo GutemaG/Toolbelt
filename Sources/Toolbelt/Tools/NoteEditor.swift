@@ -197,6 +197,10 @@ final class NoteTextView: NSTextView {
     var noteID: UUID?
     /// Typed or formatted since the last save.
     var isDirty = false
+    weak var model: AppModel?
+    /// The note's updatedAt when this editor last matched it. An older value
+    /// means the note was changed in the other editor (panel or popover).
+    var syncedAt = Date.distantPast
     /// A list or quote chosen on an empty line. TextKit drops lists from the
     /// typing attributes, so this goes on the line with its first character.
     var pendingParagraph: NSParagraphStyle?
@@ -253,6 +257,12 @@ final class NoteTextView: NSTextView {
             NSBezierPath(roundedRect: NSRect(x: x, y: box.minY + textContainerOrigin.y, width: bar, height: box.height),
                          xRadius: bar / 2, yRadius: bar / 2).fill()
         }
+    }
+
+    override func becomeFirstResponder() -> Bool {
+        let became = super.becomeFirstResponder()
+        if became { model?.noteTextView = self }
+        return became
     }
 
     // The edit keys work without an Edit menu in front: the panel doesn't make Toolbelt the active app.
@@ -573,19 +583,34 @@ struct NoteEditor: NSViewRepresentable {
         scroll.borderType = .noBorder
         let view = NoteTextView.make()
         view.delegate = context.coordinator
+        view.model = model
         scroll.documentView = view
         let note = model.currentNote()
         view.noteID = note?.uuid
         view.load(note.map(NoteArchive.text) ?? NSAttributedString())
+        view.syncedAt = note?.updatedAt ?? .distantPast
         model.noteTextView = view
         context.coordinator.focus = focus
         DispatchQueue.main.async { view.window?.makeFirstResponder(view) }
         return scroll
     }
 
+    /// The editor is going away (another note, another tool, the popover closed): save what it holds.
+    static func dismantleNSView(_ scroll: NSScrollView, coordinator: Coordinator) {
+        guard let view = scroll.documentView as? NoteTextView, coordinator.model.unsavedNoteView === view else { return }
+        coordinator.model.saveNotes()
+    }
+
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         guard context.coordinator.focus != focus, let view = scroll.documentView as? NoteTextView else { return }
         context.coordinator.focus = focus
+        // Opened again: catch up with changes made in the other editor.
+        if !view.isDirty, let id = view.noteID, let note = model.note(id: id), note.updatedAt > view.syncedAt {
+            let selection = view.selectedRange()
+            view.load(NoteArchive.text(of: note))
+            view.syncedAt = note.updatedAt
+            if NSMaxRange(selection) <= view.string.utf16.count { view.setSelectedRange(selection) }
+        }
         DispatchQueue.main.async { view.window?.makeFirstResponder(view) }
     }
 
