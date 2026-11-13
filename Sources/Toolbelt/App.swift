@@ -99,6 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// The self-test's result becomes the exit code, after a normal quit.
     func applicationWillTerminate(_ notification: Notification) {
+        model.saveNotes()
         KeepAwake.shared?.stop()
         VolumeMixer.shared.stopAll()
         NetworkSpeed.shared.stopTest()

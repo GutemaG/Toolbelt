@@ -65,8 +65,10 @@ final class ClipboardMonitor {
     }
 
     /// Writes text (a snippet) without saving it as a new clip.
-    func write(text: String) {
+    /// Plain text, plus formatting for apps that take it (a Quick Note).
+    func write(text: String, rtf: Data? = nil) {
         pasteboard.clearContents()
+        if let rtf { pasteboard.setData(rtf, forType: .rtf) }
         pasteboard.setString(text, forType: .string)
         lastChange = pasteboard.changeCount
     }

@@ -277,6 +277,29 @@ enum Snapshot {
                         model.undoDeleteNote()
                     }
                     PanelController.shared.hide()
+                    // The formatted sample note, with its cursor in the bulleted list, and the Aa menu.
+                    model.arrangeNotes()
+                    if let rich = model.allNotes().first(where: { $0.rich != nil }) { model.selectNote(rich) }
+                    PanelController.shared.show(.quickNote)
+                    try? await Task.sleep(for: .seconds(0.8))
+                    if let view = model.noteTextView { view.setSelectedRange(NSRange(location: 12, length: 0)) }
+                    try? await Task.sleep(for: .seconds(0.3))
+                    capture(to: "\(dir)/panel-quickNote-formatted-\(mode).png", window: PanelController.shared.panel)
+                    model.noteSearch = "wifi"
+                    try? await Task.sleep(for: .seconds(0.5))
+                    capture(to: "\(dir)/panel-quickNote-search-\(mode).png", window: PanelController.shared.panel)
+                    model.noteSearch = "zzzz"
+                    try? await Task.sleep(for: .seconds(0.5))
+                    capture(to: "\(dir)/panel-quickNote-noresults-\(mode).png", window: PanelController.shared.panel)
+                    model.noteSearch = ""
+                    let menu = NSWindow(contentRect: CGRect(x: 200, y: 200, width: 240, height: 420), styleMask: [.titled], backing: .buffered, defer: false)
+                    menu.contentView = NSHostingView(rootView: NoteFormatMenu { _ in }.themed())
+                    menu.setContentSize(menu.contentView?.fittingSize ?? menu.frame.size)
+                    menu.orderFrontRegardless()
+                    try? await Task.sleep(for: .seconds(0.5))
+                    capture(to: "\(dir)/quickNote-format-\(mode).png", window: menu)
+                    menu.orderOut(nil)
+                    PanelController.shared.hide()
                 }
             }
             // The menu bar popover's width, where the tool picker wraps onto two rows.

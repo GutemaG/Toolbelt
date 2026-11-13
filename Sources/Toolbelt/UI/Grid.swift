@@ -15,6 +15,12 @@ enum Space {
     static let margin: CGFloat = 20
 }
 
+/// Corner radii. Views take them from here, never a number.
+enum Radius {
+    /// A selected row in a list, and small controls.
+    static let row: CGFloat = 8
+}
+
 extension View {
     /// Marks an area (a page, a card, a sheet). Probes inside it must sit on
     /// the 4 pt grid and at least `inset` from its edges.

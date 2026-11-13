@@ -85,12 +85,33 @@ extension ToolbeltView {
         return true
     }
 
+    /// Quick Note's Format shortcuts, the same as Notes. Keyed by key code,
+    /// or by -(key code + 1) with Shift.
+    static let noteFormatKeys: [Int: NoteCommand] = [
+        11: .bold, 34: .italic, 32: .underline, 39: .quote, // B, I, U, '
+        -8: .strikethrough, // Shift-X
+        -18: .style(.title), -5: .style(.heading), -39: .style(.subheading), // Shift-T, H, J
+        -12: .style(.body), -47: .style(.mono), // Shift-B, M
+        -27: .list(.bulleted), -29: .list(.dashed), -26: .list(.numbered), // Shift-7, 8, 9
+    ]
+
     /// Quick Note's editor keeps its typing keys. nil lets the usual handling
     /// have the few shared keys: Escape, and Command with a tool number, T, comma or Q.
     func handleNoteKey(_ keyCode: UInt16, flags: NSEvent.ModifierFlags) -> Bool? {
         let command = flags.contains(.command), shift = flags.contains(.shift)
+        let writing = model.noteTextView.map { $0.window?.firstResponder === $0 } ?? false
+        if command, writing, let format = Self.noteFormatKeys[shift ? -Int(keyCode) - 1 : Int(keyCode)] {
+            model.formatNote(format)
+            return true
+        }
         switch keyCode {
+        case 53 where !model.noteSearch.isEmpty: // Escape clears the search first
+            model.noteSearch = ""
+            model.noteEditorFocus += 1
         case 53: return nil // Escape
+        case 3 where command && !shift: model.noteSearchFocus += 1 // Command-F
+        case 35 where command && shift: // Command-Shift-P
+            if let note = model.currentNote() { model.togglePin(note) }
         case 45 where command && !shift: model.newNote() // Command-N
         case 33 where command && !shift: model.stepNote(by: -1) // Command-[
         case 30 where command && !shift: model.stepNote(by: 1) // Command-]

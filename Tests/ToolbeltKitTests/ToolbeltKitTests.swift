@@ -728,6 +728,48 @@ private func gregorian(firstWeekday: Int) -> Calendar {
     #expect(NoteRules.wordCount("one two\nthree") == "3 words")
 }
 
+@Test func notesListPinnedFirstThenNewest() {
+    let (a, b, c) = (UUID(), UUID(), UUID())
+    let now = Date.now
+    let notes = [NoteSummary(id: a, text: "old", updatedAt: now.addingTimeInterval(-100)),
+                 NoteSummary(id: b, text: "new", updatedAt: now),
+                 NoteSummary(id: c, text: "pinned", isPinned: true, updatedAt: now.addingTimeInterval(-500))]
+    #expect(NoteRules.order(notes) == [c, b, a])
+}
+
+@Test func notesListHoldsStillWhileTyping() {
+    let (a, b, c) = (UUID(), UUID(), UUID())
+    // b was typed in and is now newest, but the list keeps its place; c is new and goes first.
+    #expect(NoteRules.arrange([b, a, c], frozen: [a, b]) == [c, a, b])
+    #expect(NoteRules.arrange([], frozen: [a]) == [])
+}
+
+@Test func noteSearch() {
+    let text = "Groceries\neggs, Café au lait\nolive oil"
+    #expect(NoteRules.matches("", text: text))
+    #expect(NoteRules.matches("EGGS", text: text))
+    #expect(NoteRules.matches("cafe oil", text: text))
+    #expect(NoteRules.matches("grocries", text: text)) // a typo in the title
+    #expect(!NoteRules.matches("butter", text: text))
+    #expect(!NoteRules.matches("eggs butter", text: text))
+}
+
+@Test func noteListTriggers() {
+    #expect(NoteRules.listTrigger("* ") == .bulleted)
+    #expect(NoteRules.listTrigger("- ") == .dashed)
+    #expect(NoteRules.listTrigger("1. ") == .numbered)
+    #expect(NoteRules.listTrigger("2. ") == nil)
+    #expect(NoteRules.listTrigger("-") == nil)
+    #expect(NoteRules.listTrigger("x ") == nil)
+}
+
+@Test func noteListNumbersAndPlainText() {
+    #expect(NoteRules.numbers([.numbered, .numbered, nil, .numbered, .bulleted]) == [1, 2, nil, 1, 1])
+    let plain = NoteRules.plainText([("Groceries", nil), ("eggs", .bulleted), ("milk", .bulleted),
+                                     ("first", .numbered), ("second", .numbered), ("aside", .dashed)])
+    #expect(plain == "Groceries\n• eggs\n• milk\n1. first\n2. second\n– aside")
+}
+
 // MARK: Compatibility
 
 @Test func compatibilityFollowsTheHardware() {

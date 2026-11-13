@@ -730,9 +730,11 @@ Status: done
 As the user, I open Quick Note from anywhere with ⌃⌥N and start typing with no extra step; it saves as I type, I keep several notes, and I can copy or delete one, with Undo.
 Acceptance:
 - [unit] A note's title is its first line with something on it; blank is whitespace only; word counts.
-- [self] Real key presses in the panel: opens ready to type; nothing saved until the first character; Return, arrows and Tab stay in the text; ⌘N, ⌘[ ⌘], ⌘⇧C, ⌘⇧⌫ act; Undo restores; a note left empty is removed; esc closes and keeps the note. A store from the previous version opens with its data intact.
+- [unit] The list: pinned first, then newest; it holds still while a note is typed in, with new notes on top.
+- [self] Real key presses in the panel: opens ready to type; nothing saved until the first character; Return, arrows and Tab stay in the text; ⌘N, ⌘[ ⌘], ⌘⇧C, ⌘⇧⌫ act; Undo restores; a note left empty is removed; esc closes and keeps the note; the list holds still while typing. A store from the previous version opens with its data intact (checked by hand on 2026-11-13: a store made by the previous release opened with every note, and gained the new columns).
 - [snap] panel-quickNote, panel-quickNote-new, panel-quickNote-undo, popover-quickNote, settings-quickNote.
 - [manual] ⌃⌥N from another app, then type at once; quit and reopen, and the text is still there; ⌘Z undoes typing but never crosses into another note.
+- Saving: the words reach the note at once; the formatting and the write to disk follow half a second after typing stops, and always before switching notes and at quit. A failed save shows "Couldn’t Save the Note".
 UX:
 - Flow: ⌃⌥N -> type -> esc; click a note on the left or ⌘[ ⌘] to switch; ⌘N for a new one
 - Surface: the shared panel and popover, Settings > Quick Note. Notes live in Toolbelt's database on this Mac.
@@ -818,3 +820,28 @@ Status: done
 - Analytics and crash reporting services.
 - Onboarding tour: the permission sheet in S-012 explains the one thing that needs explaining.
 - Upgrade prompts and paid tiers.
+
+### S-097 Format a note
+As the user, I make words bold, italic, underlined or struck through, turn a line into a title, heading, subheading or monospaced text, and make bulleted, dashed and numbered lists and block quotes, from the Aa menu or the same shortcuts as Notes.
+Acceptance:
+- [unit] "* " starts a bulleted list, "- " a dashed one, "1. " a numbered one; numbered items count from 1 and restart after any other line; the plain-text copy has its markers ("• eggs", "1. first").
+- [self] Real key presses in the panel: ⌘B bolds only the selection, and the bold is saved and comes back with the note; ⌘Z undoes it; ⌘I, ⇧⌘X, ⇧⌘T, ⇧⌘B, ⌘' act; ⇧⌘7 starts a list on an empty line and Return carries it on; Tab and ⇧Tab indent and outdent an item; Return on an empty item ends the list; typing "- " starts a dashed list; ⇧⌘C copies a numbered list with its numbers; a note from before formatting opens as its plain text.
+- [snap] panel-quickNote-formatted, quickNote-format (the Aa menu).
+- [manual] Paste from Safari or Pages keeps bold, italic and lists but takes the note's own font and color; copying into Notes or Mail keeps the formatting and reads right in dark mode.
+UX:
+- Flow: select words -> ⌘B, or Aa -> Bold; on any line, Aa -> Title / Heading / Subheading / Body / Monostyled / Bulleted, Dashed or Numbered List / Block Quote; choosing what's already on turns it off
+- Surface: the Aa button in Quick Note's footer opens a popover; its rows show their shortcut and a check for what the cursor is on.
+- Words: "Format", "Title", "Heading", "Subheading", "Body", "Monostyled", "Bulleted List", "Dashed List", "Numbered List", "Block Quote"
+Status: done
+
+### S-098 Find and pin notes
+As the user, I search my notes with ⌘F and find one by any word in it, or by its title even with a typo, and pin the notes I keep coming back to so they stay at the top.
+Acceptance:
+- [unit] Search matches every word anywhere in the note, ignoring case and accents, or the title with a typo; nothing for a word that isn't there.
+- [self] ⌘F puts the cursor in the search field; a word in the body finds the note; a typo in the title finds it; esc clears the search and leaves the panel open; ⇧⌘P pins the note to the top and again unpins it; Undo after a delete brings a pinned note back pinned.
+- [snap] panel-quickNote-search, panel-quickNote-noresults, and the Pinned section in panel-quickNote.
+UX:
+- Flow: ⌘F -> type -> ↩ opens the first match -> esc clears; right-click a note -> Pin, or ⇧⌘P, or the pin button in the footer
+- Surface: a search field under New Note; a "Pinned" section above "Notes"; ContentUnavailableView when nothing matches.
+- Words: "Search", "Pinned", "Notes", "Pin", "Unpin", "Pinned", "Unpinned"
+Status: done

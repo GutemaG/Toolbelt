@@ -693,6 +693,109 @@ enum SelfTest {
             check("esc closes the panel, and the note stays", !PanelController.shared.isVisible && model.allNotes().count == 1)
             PanelController.shared.hide()
 
+            // S-097 Format a note: real key presses in the panel
+            @MainActor func type(_ text: String) async {
+                for character in text {
+                    let code: UInt16 = character == " " ? 49 : character == "-" ? 27 : character == "\r" ? 36 : 0
+                    await press(String(character), keyCode: code)
+                }
+            }
+            @MainActor func paragraphs() -> [(text: String, list: NoteList?)] {
+                model.noteTextView?.textStorage.map(NoteArchive.paragraphs) ?? []
+            }
+            @MainActor func attribute(_ key: NSAttributedString.Key, at location: Int = 0) -> Any? {
+                guard let storage = model.noteTextView?.textStorage, location < storage.length else { return nil }
+                return storage.attribute(key, at: location, effectiveRange: nil)
+            }
+            @MainActor func isBold(at location: Int = 0) -> Bool {
+                (attribute(.font, at: location) as? NSFont).map { NSFontManager.shared.traits(of: $0).contains(.boldFontMask) } ?? false
+            }
+            PanelController.shared.show(.quickNote)
+            await press("n", keyCode: 45, .command)
+            await type("bold words")
+            model.noteTextView?.setSelectedRange(NSRange(location: 0, length: 4))
+            await press("b", keyCode: 11, .command)
+            check("⌘B makes the selection bold, and only it", isBold(at: 0) && !isBold(at: 6))
+            let boldNote = model.currentNote()
+            await press("]", keyCode: 30, .command)
+            await press("[", keyCode: 33, .command)
+            try? await Task.sleep(for: .seconds(0.3))
+            check("bold is saved and comes back with the note", model.currentNote() == boldNote && boldNote?.rich != nil && isBold(at: 0),
+                  model.noteTextView?.string ?? "no editor")
+            model.noteTextView?.setSelectedRange(NSRange(location: 0, length: 4))
+            await press("b", keyCode: 11, .command)
+            await press("z", keyCode: 6, .command)
+            check("⌘Z undoes formatting", isBold(at: 0))
+            await press("i", keyCode: 34, .command)
+            check("⌘I makes it italic", (attribute(.font) as? NSFont).map { NSFontManager.shared.traits(of: $0).contains(.italicFontMask) } ?? false)
+            await press("x", keyCode: 7, [.command, .shift])
+            check("⇧⌘X strikes it through", (attribute(.strikethroughStyle) as? Int ?? 0) != 0)
+            await press("t", keyCode: 17, [.command, .shift])
+            check("⇧⌘T makes the line a title", attribute(.noteStyle) as? String == NoteStyle.title.rawValue
+                  && ((attribute(.font) as? NSFont)?.pointSize ?? 0) > NSFont.preferredFont(forTextStyle: .body).pointSize)
+            await press("b", keyCode: 11, [.command, .shift])
+            check("⇧⌘B turns it back into body text", attribute(.noteStyle) == nil)
+            await press("'", keyCode: 39, .command)
+            check("⌘' makes a block quote", attribute(.noteQuote) != nil)
+            await press("'", keyCode: 39, .command)
+            check("⌘' again ends the quote", attribute(.noteQuote) == nil)
+
+            await press("n", keyCode: 45, .command)
+            await press("7", keyCode: 26, [.command, .shift])
+            await type("eggs\rmilk")
+            check("⇧⌘7 starts a bulleted list, and Return carries it on",
+                  paragraphs().prefix(2).map(\.list) == [.bulleted, .bulleted], "\(paragraphs())")
+            await press("\t", keyCode: 48)
+            check("Tab indents a list item", ((attribute(.paragraphStyle, at: 5) as? NSParagraphStyle)?.textLists.count ?? 0) == 2)
+            await press("\u{19}", keyCode: 48, .shift)
+            check("⇧Tab outdents it", ((attribute(.paragraphStyle, at: 5) as? NSParagraphStyle)?.textLists.count ?? 0) == 1)
+            await type("\r\rdone")
+            check("Return on an empty item ends the list", paragraphs().first { $0.text == "done" }?.list == nil, "\(paragraphs())")
+
+            await press("n", keyCode: 45, .command)
+            await type("- aside")
+            check("typing \"- \" starts a dashed list", paragraphs().first?.list == .dashed && model.noteTextView?.string.hasPrefix("aside") == true,
+                  model.noteTextView?.string ?? "")
+            await press("n", keyCode: 45, .command)
+            await press("9", keyCode: 25, [.command, .shift])
+            await type("one\rtwo")
+            await press("c", keyCode: 8, [.command, .shift])
+            check("a numbered list copies as plain text with its numbers", model.lastCopiedNote?.hasPrefix("1. one\n2. two") == true,
+                  model.lastCopiedNote ?? "none")
+
+            // S-098 Find and pin notes
+            let older = QuickNote(text: "Wi-Fi password is on the fridge")
+            older.updatedAt = .now.addingTimeInterval(-86_400)
+            model.context.insert(older)
+            model.saveNotes()
+            model.quickNoteOpened()
+            model.selectNote(older)
+            try? await Task.sleep(for: .seconds(0.3))
+            check("a note from before formatting opens as its plain text", model.noteTextView?.string == older.text)
+            let orderBefore = model.visibleNotes().map(\.uuid)
+            await type(" ok")
+            check("the list holds still while you type", model.visibleNotes().map(\.uuid) == orderBefore && older.text.hasSuffix(" ok"))
+            await press("f", keyCode: 3, .command)
+            try? await Task.sleep(for: .seconds(0.3))
+            check("⌘F puts the cursor in the search field", !(PanelController.shared.panel.firstResponder is NoteTextView)
+                  && PanelController.shared.panel.firstResponder is NSTextView)
+            model.noteSearch = "fridge"
+            check("search finds a note by a word in it", model.visibleNotes().map(\.uuid) == [older.uuid])
+            model.noteSearch = "wifi pasword"
+            check("search finds a title even with a typo", model.visibleNotes().map(\.uuid) == [older.uuid])
+            await press("\u{1B}", keyCode: 53)
+            check("esc clears the search and keeps the panel open", model.noteSearch.isEmpty && PanelController.shared.isVisible)
+            model.selectNote(older)
+            await press("p", keyCode: 35, [.command, .shift])
+            check("⇧⌘P pins the note to the top of the list", older.isPinned && model.visibleNotes().first == older)
+            model.deleteNote(older)
+            model.undoDeleteNote()
+            check("Undo brings back a pinned note still pinned", model.currentNote()?.isPinned == true)
+            if let note = model.currentNote() { model.togglePin(note) }
+            check("⇧⌘P again unpins it", model.currentNote()?.isPinned == false)
+            await press("\u{1B}", keyCode: 53)
+            PanelController.shared.hide()
+
             // S-076 System: read only, nothing is quit
             let sensors = SystemSensors()
             _ = await sensors.read(processes: true)

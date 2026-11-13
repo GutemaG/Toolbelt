@@ -66,6 +66,12 @@ enum SeedData {
         ] {
             let note = QuickNote(text: text)
             note.updatedAt = Date.now.addingTimeInterval(Double(-minutes) * 60)
+            if minutes == 4 {
+                let rich = sampleNote()
+                note.text = rich.string
+                note.rich = NoteArchive.encode(rich)
+            }
+            note.isPinned = minutes == 1500
             context.insert(note)
         }
         let pinned = ["/Applications/Claude.app", "/Applications/Ghostty.app", "/Applications/Visual Studio Code.app",
@@ -75,5 +81,34 @@ enum SeedData {
             if let city = WorldClockRules.city(named: name) { WorldClock.shared.add(city) }
         }
         try? context.save()
+    }
+
+    /// A note with every kind of formatting, for the snapshots.
+    @MainActor
+    static func sampleNote() -> NSAttributedString {
+        let text = NSMutableAttributedString()
+        let bullets = NSTextList(markerFormat: NoteFonts.markerFormat(.bulleted), options: 0)
+        let numbers = NSTextList(markerFormat: NoteFonts.markerFormat(.numbered), options: 0)
+        func add(_ string: String, style: NoteStyle = .body, list: NSTextList? = nil, quote: Bool = false, bold: Bool = false) {
+            var attributes = NoteFonts.typing
+            var font = NoteFonts.font(style)
+            if bold { font = NSFontManager.shared.convert(font, toHaveTrait: .boldFontMask) }
+            attributes[.font] = font
+            attributes[.paragraphStyle] = NoteFonts.paragraph(lists: list.map { [$0] } ?? [], quote: quote)
+            if style != .body { attributes[.noteStyle] = style.rawValue }
+            if quote { attributes[.noteQuote] = true }
+            text.append(NSAttributedString(string: string, attributes: attributes))
+        }
+        add("Groceries\n", style: .title)
+        add("eggs\n", list: bullets)
+        add("coffee\n", list: bullets)
+        add("olive oil\n", list: bullets)
+        add("Before Friday\n", style: .subheading)
+        add("Call the landlord\n", list: numbers)
+        add("Pay rent\n", list: numbers)
+        add("Remember: ", bold: true)
+        add("the heater is in the hall closet.\n")
+        add("Small steps every day.", quote: true)
+        return text
     }
 }

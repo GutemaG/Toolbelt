@@ -91,6 +91,17 @@ final class AppModel {
     var noteEditorID = UUID()
     /// The last note deleted, for Undo.
     var deletedNote: DeletedNote?
+    /// The order Quick Note's list shows, fixed while a note is typed in.
+    var noteOrder: [UUID] = []
+    /// What Quick Note's search field holds.
+    var noteSearch = ""
+    /// Bumped to put the cursor in Quick Note's editor, or in its search field.
+    var noteEditorFocus = 0
+    var noteSearchFocus = 0
+    /// The editor on screen, so a save can take its formatting.
+    @ObservationIgnored weak var noteTextView: NoteTextView?
+    @ObservationIgnored var noteSaveTask: Task<Void, Never>?
+    @ObservationIgnored var cachedNote: QuickNote?
     /// What Copy last put on the clipboard, for the self-test.
     @ObservationIgnored var lastCopiedNote: String?
     /// Colors picked, newest first, as "#RRGGBB".
