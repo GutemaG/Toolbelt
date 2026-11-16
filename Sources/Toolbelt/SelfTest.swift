@@ -258,6 +258,18 @@ enum SelfTest {
             await key("\u{1B}", 53)
             check("esc leaves the note as it was and keeps the panel open", clock.note(for: newYork) == "Sara" && clock.editingNote == nil
                   && PanelController.shared.isVisible)
+            // Add Note… from the right-click menu: the field opens without a key press first.
+            clock.startNote(for: tokyo)
+            try? await Task.sleep(for: .seconds(0.5))
+            let noteEditor = PanelController.shared.panel.firstResponder as? NSTextView
+            check("Add Note… puts the cursor in the note field", noteEditor != nil && clock.editingNote == tokyo,
+                  String(describing: PanelController.shared.panel.firstResponder))
+            await key("k", 0)
+            check("typing after Add Note… goes into the note", clock.noteDraft == "k", "draft: \(clock.noteDraft)")
+            check("the cursor is drawn in a color that shows on the row",
+                  noteEditor.map { $0.insertionPointColor.usingColorSpace(.sRGB) != NSColor.controlAccentColor.usingColorSpace(.sRGB) } ?? false,
+                  noteEditor.map { String(describing: $0.insertionPointColor) } ?? "no editor")
+            clock.cancelNote()
             clock.setNote("Kenji", for: tokyo)
             let found = WorldClock.shared.cities.filter { WorldClockRules.matches("kenji", city: $0, note: clock.note(for: $0)) }
             check("search finds a city by its note", found == [tokyo])

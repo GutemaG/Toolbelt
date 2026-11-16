@@ -260,12 +260,19 @@ private struct CityNoteField: View {
     let selected: Bool
     @Bindable private var clock = WorldClock.shared
     @FocusState private var focused: Bool
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
+        // Its own light box, so the cursor shows even on a row filled with the accent color.
         TextField("Note, like who lives here", text: $clock.noteDraft)
             .textFieldStyle(.plain)
             .font(.caption)
-            .foregroundStyle(selected ? AnyShapeStyle(Palette.onAccent) : AnyShapeStyle(.primary))
+            .foregroundStyle(.primary)
+            .padding(.horizontal, Space.xs)
+            .padding(.vertical, Space.xs / 2) // grid: ok a caption-high field inside the name line
+            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: Radius.row / 2))
+            .environment(\.colorScheme, selected ? .light : colorScheme)
+            .frame(maxWidth: Space.section * 7, alignment: .leading)
             .focused($focused)
             .onSubmit { clock.finishNote() }
             .onAppear { focused = true }

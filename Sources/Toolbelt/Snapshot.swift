@@ -128,6 +128,23 @@ enum Snapshot {
                         try? await Task.sleep(for: .seconds(0.8))
                         capture(to: "\(dir)/panel-worldClock-note-\(mode).png", window: PanelController.shared.panel)
                         WorldClock.shared.cancelNote()
+                        // An empty note on the chosen (accent) row: the cursor has to show there.
+                        if let first = WorldClock.shared.cities.first {
+                            // Down from Local Time chooses the first city, as ⌘E would find it.
+                            if let down = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                                           windowNumber: PanelController.shared.panel.windowNumber, context: nil,
+                                                           characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: 125) {
+                                NSApp.postEvent(down, atStart: false)
+                            }
+                            try? await Task.sleep(for: .seconds(0.4))
+                            WorldClock.shared.startNote(for: first)
+                            WorldClock.shared.noteDraft = ""
+                            for shot in 1...3 {
+                                try? await Task.sleep(for: .seconds(0.35))
+                                capture(to: "\(dir)/panel-worldClock-note-empty\(shot)-\(mode).png", window: PanelController.shared.panel)
+                            }
+                            WorldClock.shared.cancelNote()
+                        }
                     }
                 }
                 WorldClock.shared.travel = 0
