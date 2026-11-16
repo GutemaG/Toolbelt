@@ -707,6 +707,35 @@ private func gregorian(firstWeekday: Int) -> Calendar {
     #expect(NetworkRules.parseSpeedTest(#"{"dl_throughput":0,"ul_throughput":0}"#) == nil)
 }
 
+@Test func worldClockZoneNames() {
+    let winter = Date(timeIntervalSince1970: 1_768_000_000) // January 2026
+    let summer = Date(timeIntervalSince1970: 1_783_000_000) // July 2026
+    func zone(_ id: String) -> TimeZone { TimeZone(identifier: id)! }
+    #expect(WorldClockRules.abbreviation(zone("America/New_York"), at: winter) == "EST")
+    #expect(WorldClockRules.abbreviation(zone("America/New_York"), at: summer) == "EDT")
+    #expect(WorldClockRules.abbreviation(zone("America/Los_Angeles"), at: winter) == "PST")
+    #expect(WorldClockRules.abbreviation(zone("America/Chicago"), at: winter) == "CST")
+    #expect(WorldClockRules.abbreviation(zone("Africa/Addis_Ababa"), at: winter) == "EAT")
+    #expect(WorldClockRules.abbreviation(zone("Europe/London"), at: winter) == "GMT")
+    #expect(WorldClockRules.abbreviation(zone("Europe/London"), at: summer) == "BST")
+    #expect(WorldClockRules.abbreviation(zone("Europe/Berlin"), at: summer) == "CEST")
+    #expect(WorldClockRules.abbreviation(zone("Asia/Calcutta"), at: winter) == "IST")
+    #expect(WorldClockRules.abbreviation(zone("Asia/Urumqi"), at: winter) == nil) // no well-known name: none made up
+    #expect(WorldClockRules.zoneTag(zone("America/New_York"), at: winter) == "EST · UTC-5")
+    #expect(WorldClockRules.zoneTag(zone("Africa/Nairobi"), at: winter) == "EAT · UTC+3")
+    #expect(WorldClockRules.zoneTag(zone("Asia/Urumqi"), at: winter) == "UTC+6")
+}
+
+@Test func worldClockSearchFindsNotes() {
+    let dallas = WorldCity(name: "Dallas", zone: "America/Chicago")
+    #expect(WorldClockRules.matches("", city: dallas, note: nil))
+    #expect(WorldClockRules.matches("dalas", city: dallas, note: nil))
+    #expect(WorldClockRules.matches("sara", city: dallas, note: "Sára · work"))
+    #expect(WorldClockRules.matches("sara work", city: dallas, note: "Sára · work"))
+    #expect(!WorldClockRules.matches("mike", city: dallas, note: "Sára · work"))
+    #expect(!WorldClockRules.matches("mike", city: dallas, note: nil))
+}
+
 @Test func networkLatencyWords() {
     #expect(NetworkRules.latency(14.2) == "14 ms")
     #expect(NetworkRules.latency(1343.5) == "1.3 s")

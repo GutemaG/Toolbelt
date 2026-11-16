@@ -121,6 +121,14 @@ enum Snapshot {
                     }
                     try? await Task.sleep(for: .seconds(0.8))
                     capture(to: "\(dir)/panel-worldClock-local-\(mode).png", window: PanelController.shared.panel)
+                    // Writing a note in the London row.
+                    if let london = WorldClock.shared.cities.first(where: { $0.name == "London" }) {
+                        WorldClock.shared.startNote(for: london)
+                        WorldClock.shared.noteDraft = "Abel and Hana, call on Sundays"
+                        try? await Task.sleep(for: .seconds(0.8))
+                        capture(to: "\(dir)/panel-worldClock-note-\(mode).png", window: PanelController.shared.panel)
+                        WorldClock.shared.cancelNote()
+                    }
                 }
                 WorldClock.shared.travel = 0
                 PanelController.shared.hide()

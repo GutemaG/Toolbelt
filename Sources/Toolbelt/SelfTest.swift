@@ -226,6 +226,51 @@ enum SelfTest {
             ToolPrefs.shared.enabled.insert(.worldClock)
             clock.remove(tokyo)
             check("removing the city clears the menu bar", clock.menuBarCity == nil && StatusItems.shared?.mainTitle == "")
+
+            // S-099 a note on each city, and the zone's common name
+            for city in clock.cities { clock.remove(city) }
+            clock.add(newYork)
+            clock.add(tokyo)
+            PanelController.shared.show(.worldClock)
+            try? await Task.sleep(for: .seconds(0.5))
+            @MainActor func key(_ text: String, _ code: UInt16, _ flags: NSEvent.ModifierFlags = []) async {
+                if !PanelController.shared.panel.isKeyWindow {
+                    PanelController.shared.show(.worldClock)
+                    try? await Task.sleep(for: .seconds(0.3))
+                }
+                guard let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
+                                                   windowNumber: PanelController.shared.panel.windowNumber, context: nil,
+                                                   characters: text, charactersIgnoringModifiers: text, isARepeat: false, keyCode: code) else { return }
+                NSApp.postEvent(event, atStart: false)
+                try? await Task.sleep(for: .milliseconds(150))
+            }
+            await key("e", 14, .command)
+            check("⌘E opens the note field on the chosen city", clock.editingNote == newYork)
+            try? await Task.sleep(for: .seconds(0.3))
+            for character in "Sara" { await key(String(character), 0) }
+            await key("\r", 36)
+            check("↩ keeps the note", clock.note(for: newYork) == "Sara" && clock.editingNote == nil, clock.note(for: newYork) ?? "none")
+            check("the note doesn't add a city or change the menu bar", clock.cities == [newYork, tokyo] && clock.menuBarCity == newYork,
+                  "\(clock.cities.map(\.name)) menu bar: \(clock.menuBarCity?.name ?? "none")")
+            await key("e", 14, .command)
+            try? await Task.sleep(for: .seconds(0.3))
+            for character in "xyz" { await key(String(character), 0) }
+            await key("\u{1B}", 53)
+            check("esc leaves the note as it was and keeps the panel open", clock.note(for: newYork) == "Sara" && clock.editingNote == nil
+                  && PanelController.shared.isVisible)
+            clock.setNote("Kenji", for: tokyo)
+            let found = WorldClock.shared.cities.filter { WorldClockRules.matches("kenji", city: $0, note: clock.note(for: $0)) }
+            check("search finds a city by its note", found == [tokyo])
+            clock.setNote("   ", for: tokyo)
+            check("an empty note is removed", clock.note(for: tokyo) == nil)
+            check("New York shows EST or EDT", ["EST", "EDT"].contains(WorldClockRules.abbreviation(newYork.timeZone, at: .now) ?? ""))
+            check("Addis Ababa shows EAT", WorldClockRules.zoneTag(TimeZone(identifier: "Africa/Addis_Ababa")!, at: .now) == "EAT · UTC+3")
+            clock.remove(newYork)
+            clock.add(newYork)
+            check("removing a city removes its note", clock.note(for: newYork) == nil)
+            clock.remove(newYork)
+            clock.remove(tokyo)
+            PanelController.shared.hide()
             clock.remove(newYork)
 
             // S-061 Keep Awake

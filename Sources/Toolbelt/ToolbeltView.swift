@@ -87,6 +87,10 @@ struct ToolbeltView: View {
             toolMenuOpen = false
         }
         // The chosen city stays chosen when the list changes order.
+        // The note field closed: typing goes back to the search field.
+        .onChange(of: WorldClock.shared.editingNote) { _, now in
+            if now == nil { searchFocused = true }
+        }
         .onChange(of: WorldClock.shared.cities) { old, new in
             guard query.isEmpty, old.indices.contains(selected), let index = new.firstIndex(of: old[selected]) else { return }
             selected = index
@@ -521,6 +525,8 @@ struct ToolbeltView: View {
             let clock = WorldClock.shared
             if clock.cities.contains(city) {
                 Button(clock.menuBarCity == city ? "Remove from Menu Bar" : "Show in Menu Bar") { clock.toggleMenuBar(city) }
+                Button(clock.note(for: city) == nil ? "Add Note…" : "Edit Note…") { clock.startNote(for: city) }
+                    .keyboardShortcut("e")
                 Button("Move Up") { clock.move(city, by: -1) }
                 Button("Move Down") { clock.move(city, by: 1) }
                 Divider()
@@ -695,7 +701,7 @@ struct ToolbeltView: View {
                 if !recent.isEmpty { result.append(Section(title: "Recent", entries: recent.map(Entry.color))) }
             case .worldClock:
                 let clock = WorldClock.shared
-                let saved = clock.cities.filter { FuzzyMatch.match(query, in: $0.name) != nil }
+                let saved = clock.cities.filter { WorldClockRules.matches(query, city: $0, note: clock.note(for: $0)) }
                 if !saved.isEmpty { result.append(Section(title: "Your Cities", entries: saved.map(Entry.city))) }
                 // Suggestions only until you have a city; after that, typing finds more.
                 if !query.isEmpty || clock.cities.isEmpty {
@@ -716,6 +722,7 @@ struct ToolbeltView: View {
     func reset() {
         toolMenuOpen = false
         WorldClock.shared.travel = 0
+        WorldClock.shared.finishNote()
         model.pickingApps = false
         query = ""
         selected = 0

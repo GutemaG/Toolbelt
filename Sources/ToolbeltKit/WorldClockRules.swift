@@ -190,6 +190,105 @@ public enum WorldClockRules {
         return "UTC" + (seconds < 0 ? "-" : "+") + "\(minutes / 60)" + (minutes % 60 == 0 ? "" : String(format: ":%02d", minutes % 60))
     }
 
+    /// The UTC offset with the zone's common name when it has one: "EST · UTC-5", "EAT · UTC+3", or just "UTC+6".
+    public static func zoneTag(_ zone: TimeZone, at date: Date) -> String {
+        [abbreviation(zone, at: date), utc(zone, at: date)].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// The name people use for a zone's time at that moment: "EST" or "EDT",
+    /// "EAT", "CET" or "CEST". nil when there is no well-known one.
+    public static func abbreviation(_ zone: TimeZone, at date: Date) -> String? {
+        let summer = zone.isDaylightSavingTime(for: date)
+        // macOS knows the American names, and says "GMT+3" for most others.
+        if let name = zone.localizedName(for: summer ? .shortDaylightSaving : .shortStandard, locale: Locale(identifier: "en_US")),
+           !name.hasPrefix("GMT"), !name.hasPrefix("UTC"), name.count <= 5 {
+            return name
+        }
+        let id = zone.identifier
+        guard let names = commonNames[id] ?? commonNames[renamedZones[id] ?? ""] else { return nil }
+        return summer ? names.summer : names.standard
+    }
+
+    /// Zones macOS can still report by an old name.
+    private static let renamedZones: [String: String] = [
+        "Asia/Calcutta": "Asia/Kolkata", "Asia/Saigon": "Asia/Ho_Chi_Minh", "Europe/Kiev": "Europe/Kyiv",
+        "Asia/Katmandu": "Asia/Kathmandu", "Asia/Rangoon": "Asia/Yangon", "America/Buenos_Aires": "America/Argentina/Buenos_Aires",
+    ]
+
+    /// Widely used names for zones macOS only calls "GMT+X". Standard time, then summer time.
+    private static let commonNames: [String: (standard: String, summer: String)] = {
+        let groups: [(String, String, [String])] = [
+            ("EAT", "EAT", ["Africa/Addis_Ababa", "Africa/Nairobi", "Africa/Dar_es_Salaam", "Africa/Kampala", "Africa/Mogadishu",
+                            "Africa/Djibouti", "Africa/Asmara", "Indian/Antananarivo", "Indian/Comoro", "Indian/Mayotte"]),
+            ("CAT", "CAT", ["Africa/Maputo", "Africa/Harare", "Africa/Lusaka", "Africa/Kigali", "Africa/Gaborone", "Africa/Blantyre",
+                            "Africa/Bujumbura", "Africa/Lubumbashi", "Africa/Windhoek", "Africa/Juba", "Africa/Khartoum"]),
+            ("WAT", "WAT", ["Africa/Lagos", "Africa/Kinshasa", "Africa/Luanda", "Africa/Douala", "Africa/Libreville", "Africa/Niamey",
+                            "Africa/Ndjamena", "Africa/Porto-Novo", "Africa/Brazzaville", "Africa/Bangui", "Africa/Malabo"]),
+            ("SAST", "SAST", ["Africa/Johannesburg", "Africa/Maseru", "Africa/Mbabane"]),
+            ("GMT", "GMT", ["Africa/Accra", "Africa/Abidjan", "Africa/Dakar", "Africa/Bamako", "Africa/Conakry", "Africa/Freetown",
+                            "Africa/Monrovia", "Africa/Ouagadougou", "Africa/Lome", "Africa/Banjul", "Africa/Bissau", "Atlantic/Reykjavik"]),
+            ("GMT", "BST", ["Europe/London", "Europe/Guernsey", "Europe/Jersey", "Europe/Isle_of_Man"]),
+            ("GMT", "IST", ["Europe/Dublin"]),
+            ("WET", "WEST", ["Europe/Lisbon", "Atlantic/Canary", "Atlantic/Madeira", "Atlantic/Faroe"]),
+            ("CET", "CEST", ["Europe/Berlin", "Europe/Paris", "Europe/Madrid", "Europe/Rome", "Europe/Amsterdam", "Europe/Brussels",
+                             "Europe/Vienna", "Europe/Zurich", "Europe/Stockholm", "Europe/Oslo", "Europe/Copenhagen", "Europe/Warsaw",
+                             "Europe/Prague", "Europe/Budapest", "Europe/Belgrade", "Europe/Zagreb", "Europe/Ljubljana",
+                             "Europe/Bratislava", "Europe/Luxembourg", "Europe/Monaco", "Europe/Malta", "Europe/Andorra",
+                             "Europe/Tirane", "Europe/Sarajevo", "Europe/Skopje", "Europe/Podgorica", "Europe/Gibraltar",
+                             "Europe/Vaduz", "Europe/San_Marino", "Europe/Vatican", "Europe/Busingen", "Arctic/Longyearbyen"]),
+            ("CET", "CET", ["Africa/Algiers", "Africa/Tunis"]),
+            ("EET", "EEST", ["Europe/Athens", "Europe/Bucharest", "Europe/Helsinki", "Europe/Kyiv", "Europe/Riga", "Europe/Sofia",
+                             "Europe/Tallinn", "Europe/Vilnius", "Europe/Chisinau", "Europe/Mariehamn", "Asia/Nicosia", "Asia/Famagusta",
+                             "Asia/Beirut", "Africa/Cairo"]),
+            ("EET", "EET", ["Africa/Tripoli", "Europe/Kaliningrad"]),
+            ("MSK", "MSK", ["Europe/Moscow", "Europe/Simferopol", "Europe/Minsk", "Europe/Kirov", "Europe/Volgograd"]),
+            ("TRT", "TRT", ["Europe/Istanbul", "Asia/Istanbul"]),
+            ("IST", "IDT", ["Asia/Jerusalem", "Asia/Tel_Aviv"]),
+            ("AST", "AST", ["Asia/Riyadh", "Asia/Baghdad", "Asia/Kuwait", "Asia/Qatar", "Asia/Bahrain", "Asia/Aden"]),
+            ("GST", "GST", ["Asia/Dubai", "Asia/Muscat"]),
+            ("IRST", "IRST", ["Asia/Tehran"]),
+            ("AFT", "AFT", ["Asia/Kabul"]),
+            ("PKT", "PKT", ["Asia/Karachi"]),
+            ("IST", "IST", ["Asia/Kolkata"]),
+            ("NPT", "NPT", ["Asia/Kathmandu"]),
+            ("ICT", "ICT", ["Asia/Bangkok", "Asia/Ho_Chi_Minh", "Asia/Phnom_Penh", "Asia/Vientiane"]),
+            ("WIB", "WIB", ["Asia/Jakarta", "Asia/Pontianak"]),
+            ("CST", "CST", ["Asia/Shanghai", "Asia/Chongqing", "Asia/Harbin", "Asia/Macau", "Asia/Taipei"]),
+            ("HKT", "HKT", ["Asia/Hong_Kong"]),
+            ("SGT", "SGT", ["Asia/Singapore"]),
+            ("MYT", "MYT", ["Asia/Kuala_Lumpur"]),
+            ("PHT", "PHT", ["Asia/Manila"]),
+            ("JST", "JST", ["Asia/Tokyo"]),
+            ("KST", "KST", ["Asia/Seoul"]),
+            ("AWST", "AWST", ["Australia/Perth"]),
+            ("ACST", "ACDT", ["Australia/Adelaide", "Australia/Broken_Hill"]),
+            ("ACST", "ACST", ["Australia/Darwin"]),
+            ("AEST", "AEDT", ["Australia/Sydney", "Australia/Melbourne", "Australia/Hobart", "Australia/Canberra"]),
+            ("AEST", "AEST", ["Australia/Brisbane", "Australia/Lindeman"]),
+            ("NZST", "NZDT", ["Pacific/Auckland"]),
+            ("BRT", "BRT", ["America/Sao_Paulo", "America/Fortaleza", "America/Recife", "America/Bahia", "America/Belem"]),
+            ("ART", "ART", ["America/Argentina/Buenos_Aires", "America/Argentina/Cordoba"]),
+            ("CLT", "CLST", ["America/Santiago"]),
+            ("COT", "COT", ["America/Bogota"]),
+            ("PET", "PET", ["America/Lima"]),
+        ]
+        var names: [String: (standard: String, summer: String)] = [:]
+        for (standard, summer, zones) in groups {
+            for zone in zones { names[zone] = (standard, summer) }
+        }
+        return names
+    }()
+
+    /// A saved city matches a search by its name, even with a typo, or by any word in its note.
+    public static func matches(_ query: String, city: WorldCity, note: String?) -> Bool {
+        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return true }
+        if FuzzyMatch.match(query, in: city.name) != nil { return true }
+        guard let note, !note.isEmpty else { return false }
+        return query.split(whereSeparator: \.isWhitespace)
+            .allSatisfy { note.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+    }
+
     // MARK: Flags
 
     /// Old zone names macOS still lists, which its country file only has under their new names.

@@ -129,8 +129,23 @@ extension ToolbeltView {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         if toolMenuOpen, usesTitleMenu, !flags.contains(.command), handleToolMenu(event.keyCode) { return true }
         if tool == .quickNote, let handled = handleNoteKey(event.keyCode, flags: flags) { return handled }
+        // Writing a city's note: its field keeps the typing keys. ↩ keeps the note and esc
+        // leaves it as it was, here, so the key can't also reach the row and toggle the menu bar.
+        if tool == .worldClock, WorldClock.shared.editingNote != nil {
+            switch event.keyCode {
+            case 36, 76: WorldClock.shared.finishNote()
+            case 53: WorldClock.shared.cancelNote()
+            default: return false
+            }
+            return true
+        }
         let entries = flatEntries
         let current = entries.indices.contains(selected) ? entries[selected] : nil
+        if tool == .worldClock, event.keyCode == 14, flags == .command { // Command-E: the chosen city's note
+            guard case .city(let city)? = current, WorldClock.shared.cities.contains(city) else { return false }
+            WorldClock.shared.startNote(for: city)
+            return true
+        }
         switch (event.keyCode, flags.contains(.command)) {
         case (123, false) where tool == .info && query.isEmpty: MacInfo.shared.step(-1) // Left: previous Info tab
         case (124, false) where tool == .info && query.isEmpty: MacInfo.shared.step(1)  // Right: next Info tab

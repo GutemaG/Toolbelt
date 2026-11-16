@@ -845,3 +845,16 @@ UX:
 - Surface: a search field under New Note; a "Pinned" section above "Notes"; ContentUnavailableView when nothing matches.
 - Words: "Search", "Pinned", "Notes", "Pin", "Unpin", "Pinned", "Unpinned"
 Status: done
+
+### S-099 Note who I know in each city
+As the user, I add a short note to each city in World Clock, like the name of the person who lives there, and see it in small text beside the city, along with the name of its time zone (EST, PST, EAT), so three cities in one country are easy to tell apart.
+Acceptance:
+- [unit] Zone names: EST in winter and EDT in summer for New York, GMT and BST for London, CEST for Berlin in summer, EAT for Addis Ababa, IST for Kolkata (also under its old name Asia/Calcutta), and none for a zone with no well-known name; the tag reads "EST · UTC-5". Search finds a saved city by its name with a typo, or by every word in its note, ignoring case and accents.
+- [self] Real key presses in the panel: ⌘E opens the note field on the chosen city; ↩ keeps the note without toggling the menu bar; esc leaves the note as it was and keeps the panel open; an empty note is removed; search finds a city by its note; removing a city removes its note; New York shows EST or EDT and Addis Ababa EAT.
+- [snap] panel-worldClock (notes and zone names), panel-worldClock-note (the note field).
+- [manual] Right-click a city > Add Note… and Edit Note…; quit and reopen, and the notes are still there.
+UX:
+- Flow: choose a city -> ⌘E, or right-click > Add Note… -> type -> ↩ keeps it, esc leaves it; clear the text to remove the note
+- Surface: the note sits after the city's name in caption text and is cut short with "…" (hover shows all of it); the grey tag under each city and Local Time reads "EST · UTC-5". Notes are saved in UserDefaults (worldClock.notes), next to the cities, on this Mac only.
+- Words: "Add Note…", "Edit Note…", "Note, like who lives here", "⌘E Note", "↩ Keep the Note", "esc Leave It as It Was", "An empty note is removed"
+Status: done

@@ -77,8 +77,11 @@ enum SeedData {
         let pinned = ["/Applications/Claude.app", "/Applications/Ghostty.app", "/Applications/Visual Studio Code.app",
                       "/Applications/Telegram.app", "/System/Applications/Calendar.app"]
         model.pinApps(paths: pinned.filter { FileManager.default.fileExists(atPath: $0) })
-        for name in ["New York", "London", "Tokyo"] {
-            if let city = WorldClockRules.city(named: name) { WorldClock.shared.add(city) }
+        for (name, note) in [("New York", "Sara · work"), ("London", "Abel and Hana"), ("Tokyo", "")] {
+            if let city = WorldClockRules.city(named: name) {
+                WorldClock.shared.add(city)
+                WorldClock.shared.setNote(note, for: city)
+            }
         }
         try? context.save()
     }

@@ -10,6 +10,11 @@ final class WorldClock {
 
     private(set) var cities: [WorldCity]
     private(set) var menuBarCity: WorldCity?
+    /// A short note per city, like who lives there. Keyed by WorldCity.id.
+    private(set) var notes: [String: String]
+    /// The city whose note is being written in its row, and the text so far.
+    var editingNote: WorldCity?
+    var noteDraft = ""
     /// How the menu bar writes the city.
     var menuBarStyle: WorldClockMenuStyle { didSet { changed() } }
     /// How far the slider is from now, in seconds. The menu bar always shows
@@ -22,6 +27,7 @@ final class WorldClock {
         defaults = Store.isOverridden ? nil : .standard
         cities = (defaults?.stringArray(forKey: "worldClock.cities") ?? []).compactMap(WorldCity.init(id:))
         menuBarCity = defaults?.string(forKey: "worldClock.menuBar").flatMap(WorldCity.init(id:))
+        notes = defaults?.dictionary(forKey: "worldClock.notes") as? [String: String] ?? [:]
         menuBarStyle = defaults?.string(forKey: "worldClock.menuBarStyle").flatMap(WorldClockMenuStyle.init(rawValue:)) ?? .flagAndTime
     }
 
@@ -37,7 +43,39 @@ final class WorldClock {
     func remove(_ city: WorldCity) {
         cities.removeAll { $0 == city }
         if menuBarCity == city { menuBarCity = nil }
+        notes[city.id] = nil
+        if editingNote == city { editingNote = nil }
         changed()
+    }
+
+    func note(for city: WorldCity) -> String? {
+        notes[city.id]
+    }
+
+    /// Sets a city's note. Empty text removes it.
+    func setNote(_ text: String, for city: WorldCity) {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        notes[city.id] = text.isEmpty ? nil : text
+        changed()
+    }
+
+    /// Opens the note field in the city's row.
+    func startNote(for city: WorldCity) {
+        guard cities.contains(city) else { return }
+        noteDraft = note(for: city) ?? ""
+        editingNote = city
+    }
+
+    /// Return, or leaving the field: keep what was typed.
+    func finishNote() {
+        guard let city = editingNote else { return }
+        editingNote = nil
+        setNote(noteDraft, for: city)
+    }
+
+    /// Escape: leave the note as it was.
+    func cancelNote() {
+        editingNote = nil
     }
 
     func setMenuBar(_ city: WorldCity?) {
@@ -96,6 +134,7 @@ final class WorldClock {
         defaults?.set(cities.map(\.id), forKey: "worldClock.cities")
         defaults?.set(menuBarCity?.id, forKey: "worldClock.menuBar")
         defaults?.set(menuBarStyle.rawValue, forKey: "worldClock.menuBarStyle")
+        defaults?.set(notes, forKey: "worldClock.notes")
         StatusItems.shared?.apply(ToolPrefs.shared)
     }
 }
@@ -112,12 +151,14 @@ extension DayPeriod {
 }
 
 /// One clock line: an icon, a name, the day and difference, the UTC offset, and the time.
-private struct ClockLine<Icon: View, Accessory: View>: View {
+private struct ClockLine<Icon: View, Note: View, Accessory: View>: View {
     let name: String
     let zone: TimeZone
     let now: Date
     var selected = false
     @ViewBuilder let icon: Icon
+    /// Small text after the name: a city's note, or the field to write it.
+    @ViewBuilder let note: Note
     @ViewBuilder let accessory: Accessory
 
     private var date: Date { WorldClockRules.traveled(now: now, by: WorldClock.shared.travel) }
@@ -129,13 +170,17 @@ private struct ClockLine<Icon: View, Accessory: View>: View {
             icon
                 .frame(width: Space.xxl)
             VStack(alignment: .leading, spacing: 2) {
-                Text(name)
-                    .lineLimit(1)
+                HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
+                    Text(name)
+                        .lineLimit(1)
+                        .layoutPriority(1)
+                    note
+                }
                 HStack(spacing: Space.sm) {
                     Text(WorldClockRules.detail(zone, at: date, now: now))
                         .font(.caption)
                         .foregroundStyle(secondary)
-                    Text(WorldClockRules.utc(zone, at: date))
+                    Text(WorldClockRules.zoneTag(zone, at: date))
                         .font(.caption2)
                         .foregroundStyle(secondary)
                         .padding(.horizontal, Space.xs + 2)
@@ -174,6 +219,18 @@ struct WorldCityRow: View {
                         .font(.title2)
                         .accessibilityHidden(true)
                 }
+            } note: {
+                if clock.editingNote == city {
+                    CityNoteField(city: city, selected: selected)
+                } else if let note = clock.note(for: city) {
+                    Text(note)
+                        .font(.caption)
+                        .foregroundStyle(selected ? AnyShapeStyle(Palette.onAccent.opacity(0.8)) : AnyShapeStyle(.secondary))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .help(note)
+                        .accessibilityLabel(note)
+                }
             } accessory: {
                 if clock.cities.contains(city) {
                     let shown = clock.menuBarCity == city
@@ -196,6 +253,29 @@ struct WorldCityRow: View {
     }
 }
 
+/// The note field in a city's row: ↩ keeps the note, esc leaves it as it was,
+/// and an empty note is removed.
+private struct CityNoteField: View {
+    let city: WorldCity
+    let selected: Bool
+    @Bindable private var clock = WorldClock.shared
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField("Note, like who lives here", text: $clock.noteDraft)
+            .textFieldStyle(.plain)
+            .font(.caption)
+            .foregroundStyle(selected ? AnyShapeStyle(Palette.onAccent) : AnyShapeStyle(.primary))
+            .focused($focused)
+            .onSubmit { clock.finishNote() }
+            .onAppear { focused = true }
+            .onChange(of: focused) { _, now in
+                if !now, clock.editingNote == city { clock.finishNote() }
+            }
+            .accessibilityLabel("Note for \(city.name)")
+    }
+}
+
 /// Your own time, pinned above the cities, so the differences have a reference.
 /// Clicking it shows your own day on the slider.
 struct LocalTimeRow: View {
@@ -207,6 +287,8 @@ struct LocalTimeRow: View {
             ClockLine(name: "Local Time", zone: .autoupdatingCurrent, now: context.date, selected: selected) {
                 Image(systemName: "location.fill")
                     .foregroundStyle(selected ? AnyShapeStyle(Palette.onAccent) : AnyShapeStyle(.secondary))
+            } note: {
+                EmptyView()
             } accessory: {
                 EmptyView()
             }

@@ -190,7 +190,8 @@ enum ToolActions {
         case .nowPlaying: return "↩ Play or Pause   ←→ Previous or Next"
         case .quickNote: return "⌘N New   ⌘[ ⌘] Switch   ⌘F Search   ⌘B ⌘I ⇧⌘7 Format   ⇧⌘P Pin   ⇧⌘C Copy   ⇧⌘⌫ Delete"
         case .networkSpeed: return NetworkSpeed.shared.isTesting ? "↩ Stop the Test" : "↩ Test Speed   Hover a chart for any moment"
-        case .worldClock: return "↑↓ Choose   ↩ Add or Show   ←→ Time   ⌘↑↓ Move   ⌘⌫ Remove"
+        case .worldClock: return WorldClock.shared.editingNote != nil ? "↩ Keep the Note   esc Leave It as It Was   An empty note is removed"
+            : "↑↓ Choose   ↩ Add or Show   ←→ Time   ⌘E Note   ⌘↑↓ Move   ⌘⌫ Remove"
         case .keepAwake: return "↩ Start   Click Turn Off to let the Mac sleep"
         }
     }
