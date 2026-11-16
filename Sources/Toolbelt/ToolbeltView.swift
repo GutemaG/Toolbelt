@@ -727,7 +727,8 @@ struct ToolbeltView: View {
         query = ""
         selected = 0
         model.apps.refresh()
-        searchFocused = true
+        // Quick Note has no search field: its editor takes the cursor (see NoteEditor).
+        searchFocused = tool != .quickNote
     }
 
     func activate(_ entry: Entry, plainText: Bool) {

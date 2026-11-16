@@ -228,8 +228,11 @@ struct WorldCityRow: View {
                         .foregroundStyle(selected ? AnyShapeStyle(Palette.onAccent.opacity(0.8)) : AnyShapeStyle(.secondary))
                         .lineLimit(1)
                         .truncationMode(.tail)
-                        .help(note)
+                        .contentShape(.rect)
+                        .onTapGesture { clock.startNote(for: city) }
+                        .help("\(note)\nClick to edit (⌘E)")
                         .accessibilityLabel(note)
+                        .accessibilityAction(named: "Edit Note") { clock.startNote(for: city) }
                 }
             } accessory: {
                 if clock.cities.contains(city) {
@@ -260,19 +263,15 @@ private struct CityNoteField: View {
     let selected: Bool
     @Bindable private var clock = WorldClock.shared
     @FocusState private var focused: Bool
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        // Its own light box, so the cursor shows even on a row filled with the accent color.
-        TextField("Note, like who lives here", text: $clock.noteDraft)
+        // The hint is drawn here: macOS draws a field's own hint in grey, which is hard to read on the chosen row.
+        TextField("Note", text: $clock.noteDraft, prompt: Text(""))
             .textFieldStyle(.plain)
             .font(.caption)
-            .foregroundStyle(.primary)
-            .padding(.horizontal, Space.xs)
-            .padding(.vertical, Space.xs / 2) // grid: ok a caption-high field inside the name line
-            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: Radius.row / 2))
-            .environment(\.colorScheme, selected ? .light : colorScheme)
-            .frame(maxWidth: Space.section * 7, alignment: .leading)
+            .foregroundStyle(selected ? AnyShapeStyle(Palette.onAccent) : AnyShapeStyle(.primary))
+            // The cursor takes the row's text color: in the accent color it would vanish on the chosen row.
+            .tint(selected ? Palette.onAccent : Palette.accent)
             .focused($focused)
             .onSubmit { clock.finishNote() }
             .onAppear { focused = true }
@@ -280,6 +279,16 @@ private struct CityNoteField: View {
                 if !now, clock.editingNote == city { clock.finishNote() }
             }
             .accessibilityLabel("Note for \(city.name)")
+            .background(alignment: .leading) {
+                if clock.noteDraft.isEmpty {
+                    Text("Note, like who lives here")
+                        .font(.caption)
+                        .foregroundStyle(selected ? AnyShapeStyle(Palette.onAccent.opacity(0.7)) : AnyShapeStyle(.tertiary))
+                        .lineLimit(1)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
     }
 }
 
