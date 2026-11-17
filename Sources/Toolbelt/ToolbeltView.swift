@@ -88,8 +88,16 @@ struct ToolbeltView: View {
         }
         // The chosen city stays chosen when the list changes order.
         // The note field closed: typing goes back to the search field.
-        .onChange(of: WorldClock.shared.editingNote) { _, now in
-            if now == nil { searchFocused = true }
+        // Writing a note and finishing it both happen in the top field.
+        .onChange(of: WorldClock.shared.editingNote) {
+            searchFocused = true
+        }
+        // Choosing another city keeps the note being written.
+        .onChange(of: selected) {
+            guard let editing = WorldClock.shared.editingNote else { return }
+            let entries = flatEntries
+            if entries.indices.contains(selected), case .city(let city) = entries[selected], city == editing { return }
+            WorldClock.shared.finishNote()
         }
         .onChange(of: WorldClock.shared.cities) { old, new in
             guard query.isEmpty, old.indices.contains(selected), let index = new.firstIndex(of: old[selected]) else { return }
@@ -215,17 +223,29 @@ struct ToolbeltView: View {
         .padding(.vertical, Space.md)
     }
 
+    /// The city whose note the top field is writing, in World Clock.
+    var noteCity: WorldCity? { tool == .worldClock ? WorldClock.shared.editingNote : nil }
+
     @ViewBuilder
     var searchField: some View {
-        Image(systemName: "magnifyingglass")
+        @Bindable var clock = WorldClock.shared
+        Image(systemName: noteCity == nil ? "magnifyingglass" : "note.text")
             .font(usesTitleMenu ? .callout : .title2)
-            .foregroundStyle(.secondary)
-        TextField(placeholder, text: $query)
+            .foregroundStyle(noteCity == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Palette.accentText))
+        // In World Clock the same field writes a city's note: one field that always takes the cursor.
+        TextField(noteCity.map { "Note for \($0.name), like who lives there" } ?? placeholder,
+                  text: noteCity == nil ? $query : $clock.noteDraft)
             .textFieldStyle(.plain)
             .font(usesTitleMenu ? .callout : .title2)
             .focused($searchFocused)
-            .accessibilityLabel(tool == .launcher ? "Search apps" : "Search clips")
-        if !query.isEmpty {
+            .accessibilityLabel(noteCity.map { "Note for \($0.name)" } ?? (tool == .launcher ? "Search apps" : "Search clips"))
+        if noteCity != nil {
+            Button("Cancel") { WorldClock.shared.cancelNote() }
+                .help("Leave the note as it was (esc)")
+            Button("Save") { WorldClock.shared.finishNote() }
+                .buttonStyle(.borderedProminent)
+                .help("Keep the note (↩)")
+        } else if !query.isEmpty {
             Button("Clear", systemImage: "xmark.circle.fill") { query = "" }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.plain)

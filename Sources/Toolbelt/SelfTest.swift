@@ -266,11 +266,77 @@ enum SelfTest {
                   String(describing: PanelController.shared.panel.firstResponder))
             await key("k", 0)
             check("typing after Add Note… goes into the note", clock.noteDraft == "k", "draft: \(clock.noteDraft)")
-            check("the cursor is drawn in a color that shows on the row",
-                  noteEditor.map { $0.insertionPointColor.usingColorSpace(.sRGB) != NSColor.controlAccentColor.usingColorSpace(.sRGB) } ?? false,
-                  noteEditor.map { String(describing: $0.insertionPointColor) } ?? "no editor")
+            clock.cancelNote()
+
+            // Real mouse clicks, as after right-click > Add Note…: the field must take a click.
+            @MainActor func textFields(in view: NSView) -> [NSTextField] {
+                (view as? NSTextField).map { [$0] } ?? [] + view.subviews.flatMap { textFields(in: $0) }
+            }
+            @MainActor func click(at point: NSPoint, in window: NSWindow) async {
+                for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                    guard let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                         windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { continue }
+                    NSApp.postEvent(event, atStart: false)
+                    try? await Task.sleep(for: .milliseconds(60))
+                }
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+            let panel = PanelController.shared.panel!
+            clock.startNote(for: tokyo)
+            try? await Task.sleep(for: .seconds(0.4))
+            panel.makeFirstResponder(nil) // the cursor went elsewhere, as when the menu closes
+            let fields = panel.contentView.map(textFields) ?? []
+            let noteField = fields.first { $0.placeholderString?.hasPrefix("Note for Tokyo") == true }
+            if let noteField {
+                let frame = noteField.convert(noteField.bounds, to: nil)
+                await click(at: NSPoint(x: frame.minX + 20, y: frame.midY), in: panel)
+                check("a click in the note field puts the cursor there", clock.editingNote == tokyo
+                      && panel.firstResponder is NSTextView,
+                      "editing \(clock.editingNote?.name ?? "nil"), responder \(String(describing: panel.firstResponder))")
+                await key("q", 0)
+                check("typing after the click goes into the note", clock.noteDraft == "q", "draft: \(clock.noteDraft)")
+            } else {
+                check("a click in the note field puts the cursor there", false,
+                      "no note field: \(fields.map { $0.placeholderString ?? "-" })")
+            }
             clock.cancelNote()
             clock.setNote("Kenji", for: tokyo)
+
+            // Settings > World Clock lists the cities, each with its note to edit in place.
+            model.settingsPage = .worldClock
+            SettingsWindow.shared.show(model: model)
+            try? await Task.sleep(for: .seconds(0.8))
+            if let settings = SettingsWindow.shared.window {
+                let settingsFields = settings.contentView.map(textFields) ?? []
+                let tokyoField = settingsFields.first { $0.stringValue == "Kenji" }
+                check("Settings lists each city with its note", tokyoField != nil,
+                      "\(settingsFields.map { $0.stringValue.isEmpty ? ($0.placeholderString ?? "-") : $0.stringValue })")
+                if let tokyoField {
+                    let frame = tokyoField.convert(tokyoField.bounds, to: nil)
+                    settings.makeKeyAndOrderFront(nil)
+                    await click(at: NSPoint(x: frame.maxX - 6, y: frame.midY), in: settings)
+                    check("a click in Settings puts the cursor in the note", settings.firstResponder is NSTextView,
+                          String(describing: settings.firstResponder))
+                    for character in " Sato" {
+                        guard let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                           windowNumber: settings.windowNumber, context: nil, characters: String(character),
+                                                           charactersIgnoringModifiers: String(character), isARepeat: false, keyCode: character == " " ? 49 : 0) else { continue }
+                        NSApp.postEvent(event, atStart: false)
+                        try? await Task.sleep(for: .milliseconds(80))
+                    }
+                    if let enter = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                    windowNumber: settings.windowNumber, context: nil, characters: "\r",
+                                                    charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36) {
+                        NSApp.postEvent(enter, atStart: false)
+                    }
+                    try? await Task.sleep(for: .seconds(0.3))
+                    check("a note edited in Settings is saved", clock.note(for: tokyo) == "Kenji Sato", clock.note(for: tokyo) ?? "none")
+                }
+                settings.close()
+            }
+            model.settingsPage = .settings
+            PanelController.shared.show(.worldClock)
+            try? await Task.sleep(for: .seconds(0.3))
             let found = WorldClock.shared.cities.filter { WorldClockRules.matches("kenji", city: $0, note: clock.note(for: $0)) }
             check("search finds a city by its note", found == [tokyo])
             clock.setNote("   ", for: tokyo)

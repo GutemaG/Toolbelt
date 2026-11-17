@@ -198,6 +198,14 @@ final class NoteTextView: NSTextView {
     /// Typed or formatted since the last save.
     var isDirty = false
     weak var model: AppModel?
+    /// Replaced by the editor for another note: it must never take the cursor again.
+    var isRetired = false
+
+    /// Puts the cursor here, unless this editor is on its way out.
+    func takeFocus() {
+        guard !isRetired, let window else { return }
+        window.makeFirstResponder(self)
+    }
     /// The note's updatedAt when this editor last matched it. An older value
     /// means the note was changed in the other editor (panel or popover).
     var syncedAt = Date.distantPast
@@ -261,7 +269,7 @@ final class NoteTextView: NSTextView {
 
     override func becomeFirstResponder() -> Bool {
         let became = super.becomeFirstResponder()
-        if became { model?.noteTextView = self }
+        if became, !isRetired { model?.noteTextView = self }
         return became
     }
 
@@ -591,14 +599,20 @@ struct NoteEditor: NSViewRepresentable {
         view.syncedAt = note?.updatedAt ?? .distantPast
         model.noteTextView = view
         context.coordinator.focus = focus
-        DispatchQueue.main.async { view.window?.makeFirstResponder(view) }
+        DispatchQueue.main.async { view.takeFocus() }
         return scroll
     }
 
     /// The editor is going away (another note, another tool, the popover closed): save what it holds.
     static func dismantleNSView(_ scroll: NSScrollView, coordinator: Coordinator) {
-        guard let view = scroll.documentView as? NoteTextView, coordinator.model.unsavedNoteView === view else { return }
-        coordinator.model.saveNotes()
+        guard let view = scroll.documentView as? NoteTextView else { return }
+        view.isRetired = true
+        // Leaving with the cursor would leave it nowhere: hand it to the editor that replaced this one.
+        if let window = view.window, window.firstResponder === view,
+           let next = coordinator.model.noteTextView, next !== view, !next.isRetired {
+            window.makeFirstResponder(next)
+        }
+        if coordinator.model.unsavedNoteView === view { coordinator.model.saveNotes() }
     }
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
@@ -611,7 +625,7 @@ struct NoteEditor: NSViewRepresentable {
             view.syncedAt = note.updatedAt
             if NSMaxRange(selection) <= view.string.utf16.count { view.setSelectedRange(selection) }
         }
-        DispatchQueue.main.async { view.window?.makeFirstResponder(view) }
+        DispatchQueue.main.async { view.takeFocus() }
     }
 
     final class Coordinator: NSObject, NSTextViewDelegate {

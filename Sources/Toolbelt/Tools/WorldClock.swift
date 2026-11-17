@@ -221,7 +221,12 @@ struct WorldCityRow: View {
                 }
             } note: {
                 if clock.editingNote == city {
-                    CityNoteField(city: city, selected: selected)
+                    // Written in the field at the top; shown here as it's typed.
+                    Label(clock.noteDraft.isEmpty ? "Writing a note…" : clock.noteDraft, systemImage: "pencil")
+                        .font(.caption)
+                        .foregroundStyle(selected ? AnyShapeStyle(Palette.onAccent) : AnyShapeStyle(Palette.accentText))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                 } else if let note = clock.note(for: city) {
                     Text(note)
                         .font(.caption)
@@ -253,42 +258,6 @@ struct WorldCityRow: View {
                 }
             }
         }
-    }
-}
-
-/// The note field in a city's row: ↩ keeps the note, esc leaves it as it was,
-/// and an empty note is removed.
-private struct CityNoteField: View {
-    let city: WorldCity
-    let selected: Bool
-    @Bindable private var clock = WorldClock.shared
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        // The hint is drawn here: macOS draws a field's own hint in grey, which is hard to read on the chosen row.
-        TextField("Note", text: $clock.noteDraft, prompt: Text(""))
-            .textFieldStyle(.plain)
-            .font(.caption)
-            .foregroundStyle(selected ? AnyShapeStyle(Palette.onAccent) : AnyShapeStyle(.primary))
-            // The cursor takes the row's text color: in the accent color it would vanish on the chosen row.
-            .tint(selected ? Palette.onAccent : Palette.accent)
-            .focused($focused)
-            .onSubmit { clock.finishNote() }
-            .onAppear { focused = true }
-            .onChange(of: focused) { _, now in
-                if !now, clock.editingNote == city { clock.finishNote() }
-            }
-            .accessibilityLabel("Note for \(city.name)")
-            .background(alignment: .leading) {
-                if clock.noteDraft.isEmpty {
-                    Text("Note, like who lives here")
-                        .font(.caption)
-                        .foregroundStyle(selected ? AnyShapeStyle(Palette.onAccent.opacity(0.7)) : AnyShapeStyle(.tertiary))
-                        .lineLimit(1)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-            }
     }
 }
 
@@ -477,11 +446,27 @@ struct CityReordering: ViewModifier {
     }
 }
 
-/// Settings > World Clock: which city sits in the menu bar, and how it is written.
+/// Settings > World Clock: your cities with their notes, which one sits in the menu bar, and how it is written.
 struct WorldClockOptions: View {
     @Bindable private var clock = WorldClock.shared
 
     var body: some View {
+        Section {
+            if clock.cities.isEmpty {
+                ContentUnavailableView("No Cities Yet", systemImage: "globe",
+                                       description: Text("Add cities on the World Clock page, then write a note for each one here."))
+            } else {
+                ForEach(clock.cities) { city in
+                    CityNoteRow(city: city)
+                }
+            }
+        } header: {
+            Text("Your Cities")
+        } footer: {
+            Text("A note shows in small text beside the city, like who lives there. Search on the World Clock page finds it too.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
         Section {
             Picker("City in the menu bar", selection: Binding(get: { clock.menuBarCity }, set: { clock.setMenuBar($0) })) {
                 Text("None").tag(WorldCity?.none)
@@ -497,5 +482,54 @@ struct WorldClockOptions: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
+    }
+}
+
+/// One city in Settings > World Clock: its note, written in place, and Remove.
+private struct CityNoteRow: View {
+    let city: WorldCity
+    private var clock: WorldClock { .shared }
+    @State private var draft = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: Space.md) {
+            Text(city.flag.isEmpty ? "🌐" : city.flag)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Space.xs / 2) { // grid: ok a name over its zone
+                Text(city.name)
+                Text(WorldClockRules.zoneTag(city.timeZone, at: .now))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(minWidth: Space.section * 4, alignment: .leading)
+            TextField("Note", text: $draft, prompt: Text("Note, like who lives there"))
+                .textFieldStyle(.roundedBorder)
+                .labelsHidden()
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity)
+                .focused($focused)
+                .onSubmit(save)
+                .onChange(of: focused) { _, now in if !now { save() } }
+                .accessibilityLabel("Note for \(city.name)")
+            Button("Remove \(city.name)", systemImage: "minus.circle") { clock.remove(city) }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
+                .help("Remove \(city.name) from World Clock")
+        }
+        .onAppear { draft = clock.note(for: city) ?? "" }
+        .onDisappear(perform: save)
+        .contextMenu {
+            Button("Move Up") { clock.move(city, by: -1) }
+            Button("Move Down") { clock.move(city, by: 1) }
+            Divider()
+            Button("Remove City", role: .destructive) { clock.remove(city) }
+        }
+    }
+
+    private func save() {
+        guard clock.cities.contains(city), draft.trimmingCharacters(in: .whitespacesAndNewlines) != (clock.note(for: city) ?? "") else { return }
+        clock.setNote(draft, for: city)
     }
 }
