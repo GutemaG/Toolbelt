@@ -172,6 +172,7 @@ final class ToolPrefs {
     /// Resting the pointer on a Toolbelt menu bar icon opens its window, like Notchy's notch.
     var openOnHover: Bool { didSet { changed() } }
     var toolSwitcher: ToolSwitcherStyle { didSet { changed() } }
+    var toolColors: ToolColorStyle { didSet { changed() } }
 
     /// Called after every change; AppDelegate applies it to the menu bar, shortcuts and Dock.
     @ObservationIgnored var onChange: (() -> Void)?
@@ -197,6 +198,7 @@ final class ToolPrefs {
         showInDock = Store.isOverridden ? false : UserDefaults.standard.bool(forKey: "tools.showInDock")
         openOnHover = Store.isOverridden ? true : (UserDefaults.standard.object(forKey: "tools.openOnHover") as? Bool ?? true)
         toolSwitcher = (Store.isOverridden ? nil : UserDefaults.standard.string(forKey: "tools.switcher")).flatMap(ToolSwitcherStyle.init(rawValue:)) ?? .colorTiles
+        toolColors = (Store.isOverridden ? nil : UserDefaults.standard.string(forKey: "tools.colors")).flatMap(ToolColorStyle.init(rawValue:)) ?? .quiet
     }
 
     /// Tools this version has that a saved order from an older version lacks.
@@ -236,6 +238,7 @@ final class ToolPrefs {
             defaults.set(showInDock, forKey: "tools.showInDock")
             defaults.set(openOnHover, forKey: "tools.openOnHover")
             defaults.set(toolSwitcher.rawValue, forKey: "tools.switcher")
+            defaults.set(toolColors.rawValue, forKey: "tools.colors")
         }
         onChange?()
     }
@@ -248,6 +251,8 @@ struct IconTile: View {
     let symbol: String
     let tint: Color
     var size: CGFloat = 20
+    /// White on the fixed tool colors; Palette.onAccent on the accent.
+    var symbolColor: Color = .white
 
     var body: some View {
         RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
@@ -256,7 +261,7 @@ struct IconTile: View {
             .overlay {
                 Image(systemName: symbol)
                     .font(.system(size: size * 0.55, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(symbolColor)
             }
             .accessibilityHidden(true)
     }

@@ -351,6 +351,20 @@ enum SelfTest {
             PanelController.shared.hide()
             clock.remove(newYork)
 
+            // S-100 a tool's shortcut opens it alone, and the back arrow leads to every tool
+            check("tool icons start quiet", ToolPrefs.shared.toolColors == .quiet)
+            PanelController.shared.toggle(.clipboard)
+            try? await Task.sleep(for: .seconds(0.4))
+            check("the Clipboard shortcut opens Clipboard alone", model.tool == .clipboard && model.panelSolo)
+            await key("[", 33, .command)
+            try? await Task.sleep(for: .seconds(0.3))
+            check("⌘[ goes back to every tool, on the Launcher", model.tool == .launcher && !model.panelSolo)
+            PanelController.shared.hide()
+            PanelController.shared.toggle(.launcher)
+            check("the Launcher shortcut keeps the tool switcher", model.tool == .launcher && !model.panelSolo)
+            PanelController.shared.toggle(.launcher)
+            check("the same shortcut again closes the panel", !PanelController.shared.isVisible)
+
             // S-061 Keep Awake
             KeepAwake.shared.start(for: 60)
             check("Keep Awake holds a power assertion", KeepAwake.shared.isOn && model.awakeUntil != nil)

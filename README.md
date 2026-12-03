@@ -151,6 +151,17 @@ Toolbelt asks for a permission only when a tool needs it, so you only grant what
 | Location | Showing your Wi-Fi network's name in Info, because macOS counts it as location |
 | Automation | Dark Mode, emptying the Trash, and controlling Music and Spotify |
 
+### If macOS keeps asking
+
+If you allowed a permission for an older build that was signed another way, the switch in System Settings can look on while macOS keeps asking. Reset it once:
+
+1. Open **System Settings > Privacy & Security** and choose the permission, like **Accessibility** or **Screen Recording**.
+2. Select **Toolbelt** and click **−** to remove it.
+3. Click **+**, choose `~/Applications/Toolbelt.app`, and turn it on.
+4. Quit Toolbelt and open it again.
+
+You only need to do this once. Later builds are signed the same way, so they keep the permission.
+
 ## Privacy
 
 Your data is stored in a local database on your Mac and isn't encrypted by Toolbelt, so avoid keeping passwords in your notes:

@@ -858,3 +858,15 @@ UX:
 - Surface: the note sits after the city's name in caption text and is cut short with "…" (hover shows all of it); while it's written, the row shows the text as it's typed. Writing happens in the panel's top field, not in the row: a field inside a draggable, clickable row lost clicks and focus. The grey tag under each city and Local Time reads "EST · UTC-5". Settings > World Clock lists the cities with a note field and Remove each. Notes are saved in UserDefaults (worldClock.notes), next to the cities, on this Mac only.
 - Words: "Add Note…", "Edit Note…", "Note, like who lives here", "⌘E Note", "↩ Keep the Note", "esc Leave It as It Was", "An empty note is removed"
 Status: done
+
+### S-100 Open just my clipboard, in calm colors
+As the user, I press the Clipboard shortcut and see only my clips on a solid background, with a back arrow to every tool, and I can make the tool icons quiet instead of colorful.
+Acceptance:
+- [self] The Clipboard shortcut opens Clipboard alone; ⌘[ goes back to the Launcher with the tool switcher; the Launcher shortcut keeps the switcher; pressing it again closes the panel; tool icons start Quiet.
+- [snap] panel-solo-clipboard (no tool tiles, back arrow, solid background), panel-colors-colorful, -accent, -quiet.
+- [manual] ⇧⌘V over a busy window: nothing shows through; click the back arrow; Settings > Appearance > Tool colors changes the tiles at once.
+UX:
+- Flow: ⇧⌘V -> clips only -> ← or ⌘[ -> every tool. Snippets, Quick Note and a tool chosen from the menu bar menu open alone too; ⌥Space opens the whole panel.
+- Surface: the panel uses the window background with a thin border, not glass. Tool colors: Quiet (gray, the open tool in the accent), Accent (all in the accent), Colorful (each tool its own color). They apply to tiles, Title Menu and Side Rail; Settings keeps its colored icons.
+- Words: "Back to all tools (⌘[)", "Tool colors", "Quiet", "Accent", "Colorful"
+Status: done

@@ -78,7 +78,10 @@ struct SurfaceBackground: ViewModifier {
         case .panel:
             content
                 .frame(width: PanelController.size.width, height: PanelController.size.height)
-                .glassEffect(.regular, in: .rect(cornerRadius: 20))
+                // A solid window background: the list reads clearly over any window behind it.
+                .background(.windowBackground, in: .rect(cornerRadius: Radius.panel))
+                .clipShape(.rect(cornerRadius: Radius.panel))
+                .overlay(RoundedRectangle(cornerRadius: Radius.panel).strokeBorder(.separator))
         case .popover:
             content.frame(width: 440, height: 480)
         }

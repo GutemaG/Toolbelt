@@ -59,6 +59,9 @@ final class AppModel {
     var settingsPage: SettingsPage = SettingsPage(rawValue: UserDefaults.standard.string(forKey: "settings.page") ?? "") ?? .settings {
         didSet { if !Store.isOverridden { UserDefaults.standard.set(settingsPage.rawValue, forKey: "settings.page") } }
     }
+    /// The panel was opened by one tool's own shortcut: it shows that tool
+    /// alone, without the tool switcher.
+    var panelSolo = false
     /// Bumped each time a surface opens, so views reset their search and selection.
     var openCount = 0
     /// Bumped by Return in Camera, so the open preview takes a photo and flashes.

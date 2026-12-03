@@ -32,6 +32,12 @@ struct AppearanceSettings: View {
                 Text("Switch tools with")
                 Text(prefs.toolSwitcher.detail)
             }
+            Picker(selection: $prefs.toolColors) {
+                ForEach(ToolColorStyle.allCases) { Text($0.title).tag($0) }
+            } label: {
+                Text("Tool colors")
+                Text(prefs.toolColors.detail)
+            }
         }
     }
 }

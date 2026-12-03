@@ -16,9 +16,81 @@ enum ToolSwitcherStyle: String, CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
-        case .colorTiles: "A tile for each tool, in its own color, under the search field."
+        case .colorTiles: "A tile for each tool under the search field."
         case .titleMenu: "The tool's name beside the search field opens a menu of every tool (⌘T)."
         case .sideRail: "A column of tool icons stays down the left side."
+        }
+    }
+}
+
+/// How the tool switcher colors its icons. People choose in Settings > Appearance.
+enum ToolColorStyle: String, CaseIterable, Identifiable {
+    case colorful, accent, quiet
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .colorful: "Colorful"
+        case .accent: "Accent"
+        case .quiet: "Quiet"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .colorful: "Each tool in its own color."
+        case .accent: "Every tool in your accent color."
+        case .quiet: "Gray icons. Only the open tool shows your accent color."
+        }
+    }
+}
+
+/// A tool's icon in the switcher, colored by the chosen ToolColorStyle.
+/// The open tool is a filled tile; the others are a light tile or a bare symbol.
+struct ToolGlyph: View {
+    let tool: Tool
+    let size: CGFloat
+    var isCurrent = false
+    var isHovered = false
+    /// The rail draws bare symbols; the tiles draw a light rounded square behind them.
+    var bare = false
+    var style: ToolColorStyle { ToolPrefs.shared.toolColors }
+
+    var body: some View {
+        if isCurrent {
+            IconTile(symbol: tool.symbol, tint: style == .colorful ? tool.tint : Palette.accent, size: size,
+                     symbolColor: style == .colorful ? .white : Palette.onAccent)
+        } else if bare {
+            Image(systemName: tool.symbol)
+                .font(.system(size: size * 0.6, weight: .medium))
+                .foregroundStyle(isHovered ? AnyShapeStyle(.primary) : symbolStyle)
+        } else {
+            RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
+                .fill(fillStyle)
+                .frame(width: size, height: size)
+                .overlay {
+                    Image(systemName: tool.symbol)
+                        .font(.system(size: size * 0.5, weight: .medium))
+                        .foregroundStyle(isHovered && style == .quiet ? AnyShapeStyle(.primary) : symbolStyle)
+                }
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var symbolStyle: AnyShapeStyle {
+        switch style {
+        case .colorful: AnyShapeStyle(tool.tint)
+        case .accent: AnyShapeStyle(Palette.accentText)
+        case .quiet: AnyShapeStyle(.secondary)
+        }
+    }
+
+    private var fillStyle: AnyShapeStyle {
+        switch style {
+        case .colorful: AnyShapeStyle(tool.tint.opacity(isHovered ? 0.35 : 0.18))
+        case .accent: AnyShapeStyle(Palette.accent.opacity(isHovered ? 0.3 : 0.14))
+        case .quiet: isHovered ? AnyShapeStyle(.fill.secondary) : AnyShapeStyle(.fill.tertiary)
         }
     }
 }
@@ -96,21 +168,9 @@ struct ToolTiles: View {
         .accessibilityHidden(true)
     }
 
-    @ViewBuilder
     private func tile(_ tool: Tool) -> some View {
-        if tool == current {
-            IconTile(symbol: tool.symbol, tint: tool.tint, size: size)
-        } else {
-            RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
-                .fill(tool.tint.opacity(tool == hovered ? 0.35 : 0.18))
-                .frame(width: size, height: size)
-                .overlay {
-                    Image(systemName: tool.symbol)
-                        .font(.system(size: size * 0.5, weight: .medium))
-                        .foregroundStyle(tool.tint)
-                }
-                .contentShape(.rect)
-        }
+        ToolGlyph(tool: tool, size: size, isCurrent: tool == current, isHovered: tool == hovered)
+            .contentShape(.rect)
     }
 }
 
@@ -125,7 +185,7 @@ struct ToolMenuButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: Space.sm) {
-                IconTile(symbol: tool.symbol, tint: tool.tint, size: Space.xxl)
+                ToolGlyph(tool: tool, size: Space.xxl, isCurrent: true)
                 Text(tool.title)
                     .font(.callout.weight(.semibold))
                     .lineLimit(1)
@@ -163,7 +223,7 @@ struct ToolMenu: View {
                     pick(tool)
                 } label: {
                     VStack(spacing: Space.xs) {
-                        IconTile(symbol: tool.symbol, tint: tool.tint, size: Space.section)
+                        ToolGlyph(tool: tool, size: Space.section, isCurrent: tool == current || ToolPrefs.shared.toolColors == .colorful)
                         Text(tool.title)
                             .font(.caption.weight(tool == current ? .semibold : .regular))
                             .lineLimit(1)
@@ -232,14 +292,7 @@ struct ToolRail: View {
         .accessibilityLabel("Tools")
     }
 
-    @ViewBuilder
     private func icon(_ tool: Tool) -> some View {
-        if tool == current {
-            IconTile(symbol: tool.symbol, tint: tool.tint, size: Space.xxl)
-        } else {
-            Image(systemName: tool.symbol)
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(tool == hovered ? AnyShapeStyle(.primary) : AnyShapeStyle(tool.tint))
-        }
+        ToolGlyph(tool: tool, size: Space.xxl, isCurrent: tool == current, isHovered: tool == hovered, bare: true)
     }
 }

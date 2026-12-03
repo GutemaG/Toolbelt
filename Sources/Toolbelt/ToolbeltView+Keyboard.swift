@@ -207,12 +207,13 @@ extension ToolbeltView {
             else if tool == .worldClock, WorldClock.shared.travel != 0 { WorldClock.shared.travel = 0 }
             else if tool == .info, MacInfo.shared.closeDetail() { }
             else { close() }
-        case (48, false) where fixedTool == nil && panelTools.count > 1: // Tab switches tool
+        case (48, false) where showsPicker: // Tab switches tool
             let index = panelTools.firstIndex(of: model.tool) ?? 0
             model.tool = panelTools[(index + 1) % panelTools.count]
-        case (let key, true) where fixedTool == nil && Self.digitKeys.firstIndex(of: key).map({ $0 < panelTools.count }) == true:
+        case (let key, true) where showsPicker && Self.digitKeys.firstIndex(of: key).map({ $0 < panelTools.count }) == true:
             model.tool = panelTools[Self.digitKeys.firstIndex(of: key)!] // Command-1 to Command-9
         case (17, true) where usesTitleMenu: toggleToolMenu() // Command-T
+        case (33, true) where showsBack: showAllTools() // Command-[ goes back to every tool
         case (43, true): openSettings()            // Command-,
         case (12, true): NSApp.terminate(nil)      // Command-Q
         case (35, true): // Command-P pins a clip or an app

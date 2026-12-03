@@ -57,11 +57,14 @@ final class PanelController {
             hide()
             return
         }
-        show(tool)
+        show(tool, solo: tool != .launcher)
     }
 
-    func show(_ tool: Tool) {
+    /// `solo` shows the tool alone, without the switcher: a tool's own
+    /// shortcut or menu item opens just that tool. The Launcher keeps it.
+    func show(_ tool: Tool, solo: Bool = false) {
         model.tool = tool
+        model.panelSolo = solo
         model.openCount += 1
         if !panel.isVisible, let screen = NSScreen.main {
             let frame = screen.visibleFrame

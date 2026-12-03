@@ -187,14 +187,33 @@ struct ToolbeltView: View {
         }
     }
 
-    var showsPicker: Bool { fixedTool == nil && panelTools.count > 1 }
+    /// One tool, no switcher: a tool's own menu bar icon, or the panel opened by a tool's shortcut.
+    var isSolo: Bool { fixedTool != nil || (surface == .panel && model.panelSolo) }
+    var showsPicker: Bool { !isSolo && panelTools.count > 1 }
     var usesTiles: Bool { showsPicker && ToolPrefs.shared.toolSwitcher == .colorTiles }
     var usesTitleMenu: Bool { showsPicker && ToolPrefs.shared.toolSwitcher == .titleMenu }
     var usesRail: Bool { showsPicker && ToolPrefs.shared.toolSwitcher == .sideRail }
     var toolMenuColumns: Int { surface == .panel ? 6 : 4 }
 
+    /// The panel shows one tool from its shortcut: a back arrow leads to every tool.
+    var showsBack: Bool { surface == .panel && fixedTool == nil && model.panelSolo && panelTools.count > 1 }
+
+    /// Leaves the single tool for the whole panel: the Launcher, with the tool switcher.
+    func showAllTools() {
+        model.panelSolo = false
+        model.tool = .launcher
+    }
+
     var searchRow: some View {
         HStack(spacing: usesTitleMenu ? Space.sm : Space.md) {
+            if showsBack {
+                Button("All Tools", systemImage: "chevron.left", action: showAllTools)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.plain)
+                    .font(.title2)
+                    .foregroundStyle(.secondary)
+                    .help("Back to all tools (⌘[)")
+            }
             if usesTitleMenu {
                 ToolMenuButton(tool: tool, isOpen: toolMenuOpen, action: toggleToolMenu)
             }

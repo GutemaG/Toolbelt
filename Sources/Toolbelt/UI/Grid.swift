@@ -19,6 +19,8 @@ enum Space {
 enum Radius {
     /// A selected row in a list, and small controls.
     static let row: CGFloat = 8
+    /// The floating panel's corners.
+    static let panel: CGFloat = 20
 }
 
 extension View {

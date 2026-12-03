@@ -43,6 +43,28 @@ enum Snapshot {
                     capture(to: "\(dir)/panel-\(tool.rawValue)-\(mode).png", window: PanelController.shared.panel)
                 }
             }
+            // The tool tiles in each color style.
+            if only == nil || only?.contains("colors") == true {
+                for mode in ["light", "dark"] {
+                    NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                    for style in ToolColorStyle.allCases {
+                        ToolPrefs.shared.toolColors = style
+                        PanelController.shared.show(.clipboard)
+                        try? await Task.sleep(for: .seconds(0.6))
+                        capture(to: "\(dir)/panel-colors-\(style.rawValue)-\(mode).png", window: PanelController.shared.panel)
+                    }
+                }
+                ToolPrefs.shared.toolColors = .quiet
+            }
+            // Clipboard from its own shortcut: the list alone, no tool switcher.
+            if only == nil || only?.contains("solo") == true {
+                for mode in ["light", "dark"] {
+                    NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
+                    PanelController.shared.show(.clipboard, solo: true)
+                    try? await Task.sleep(for: .seconds(0.8))
+                    capture(to: "\(dir)/panel-solo-clipboard-\(mode).png", window: PanelController.shared.panel)
+                }
+            }
             // The Launcher after Add…: every app with a pin button.
             if only == nil || only?.contains("pick") == true {
                 for mode in ["light", "dark"] {

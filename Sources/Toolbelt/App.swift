@@ -365,7 +365,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     @objc private func openTool(_ sender: NSMenuItem) {
         if let raw = sender.representedObject as? String, let tool = Tool(rawValue: raw) {
-            PanelController.shared.show(tool)
+            PanelController.shared.show(tool, solo: tool != .launcher)
         }
     }
 
