@@ -65,7 +65,7 @@ git pull
 ./build.sh --open
 ```
 
-When you build it yourself without a certificate, the build is signed only for your own Mac, and macOS may ask you to allow its permissions again after a rebuild.
+When you build it yourself, the first build makes a signing certificate for your Mac only (Toolbelt Local Signing, in your login keychain). Every later build is signed with it, so macOS asks for each permission once and keeps it when you rebuild. If macOS asks to let codesign use the certificate, enter your Mac password and choose Always Allow.
 
 ### Uninstall
 

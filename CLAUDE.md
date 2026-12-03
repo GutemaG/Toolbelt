@@ -15,6 +15,7 @@ SwiftData database and no server.
 ## Build and check
 
 - Build and install: `./build.sh`. Add `--open` to restart the app with the new build. The build shows warnings; fix them.
+- Without the release certificate, `build.sh` signs with `Toolbelt Local Signing`, made once per Mac by `tools/make_local_cert.sh`, so permissions survive rebuilds. Never sign ad hoc on purpose: each ad hoc build asks for permissions again.
 - Unit tests: `swift test --scratch-path ~/Library/Developer/Toolbelt/test-build`.
 - Self-test (the app's real functions on a /tmp store): `tools/selftest.sh`. Exit 0 when every check passes. Add a check for every story with logic in `SelfTest.swift`.
 - After every UI change, take snapshots with sample data and look at them: `tools/snap.sh`.

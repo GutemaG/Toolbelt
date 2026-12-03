@@ -15,8 +15,9 @@ config=release
 
 # Releases must be signed with the "Toolbelt Code Signing" certificate, so permissions
 # survive updates (see Releases in CLAUDE.md). Without it, use your Apple Development
-# certificate when you have one (Xcode > Settings > Accounts), or sign ad hoc, which is
-# fine for your own Mac.
+# certificate when you have one (Xcode > Settings > Accounts). Otherwise make and use
+# "Toolbelt Local Signing", a certificate for this Mac only: ad hoc signing changes
+# with every build, and macOS would ask for permissions again after each one.
 identity="${SIGN_IDENTITY:-}"
 if [[ -z "$identity" ]]; then
   identity=$(security find-identity -v -p codesigning 2>/dev/null | grep -m1 -o '"Toolbelt Code Signing"' | tr -d '"' || true)
@@ -24,7 +25,9 @@ fi
 if [[ -z "$identity" ]]; then
   identity=$(security find-identity -v -p codesigning 2>/dev/null | grep -m1 -o '"Apple Development: [^"]*"' | tr -d '"' || true)
 fi
-[[ -n "$identity" ]] || identity=-
+if [[ -z "$identity" ]]; then
+  "$here/tools/make_local_cert.sh" && identity="Toolbelt Local Signing" || identity=-
+fi
 
 swift build -c $config --package-path "$here" --scratch-path "$scratch" 2>&1 | grep -E "error|warning|Build complete" | grep -v "^\[" || true
 bin="$scratch/$config/$name"
