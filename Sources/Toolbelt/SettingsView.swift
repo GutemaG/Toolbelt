@@ -64,6 +64,7 @@ struct SettingsView: View {
             case .pomodoro: ToolSettings(tool: .pomodoro)
             case .breaks: ToolSettings(tool: .breaks)
             case .calendar: ToolSettings(tool: .calendar)
+            case .ethiopianCalendar: ToolSettings(tool: .ethiopianCalendar)
             case .nowPlaying: ToolSettings(tool: .nowPlaying)
             case .worldClock: ToolSettings(tool: .worldClock)
             case .sound: ToolSettings(tool: .sound)
@@ -103,7 +104,7 @@ enum SettingsGroup: String, CaseIterable, Identifiable {
 
 /// The Settings pages. Snapshot mode walks through every case.
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case settings, launcher, clipboard, snippets, quickNote, screenshots, recording, colors, camera, windows, timer, pomodoro, breaks, calendar, worldClock, nowPlaying, sound, mixer, toggles, knock, system, info, networkSpeed, keepAwake, appearance, compatibility
+    case settings, launcher, clipboard, snippets, quickNote, screenshots, recording, colors, camera, windows, timer, pomodoro, breaks, calendar, ethiopianCalendar, worldClock, nowPlaying, sound, mixer, toggles, knock, system, info, networkSpeed, keepAwake, appearance, compatibility
 
     var id: String { rawValue }
 
@@ -115,7 +116,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .launcher, .clipboard, .snippets, .quickNote: .input
         case .screenshots, .recording, .colors, .camera: .capture
         case .windows: .windows
-        case .timer, .pomodoro, .breaks, .calendar, .worldClock, .nowPlaying, .sound, .mixer, .toggles, .knock, .system, .info, .networkSpeed, .keepAwake: .tools
+        case .timer, .pomodoro, .breaks, .calendar, .ethiopianCalendar, .worldClock, .nowPlaying, .sound, .mixer, .toggles, .knock, .system, .info, .networkSpeed, .keepAwake: .tools
         case .appearance, .compatibility: .app
         }
     }
@@ -493,6 +494,13 @@ struct ToolSettings: View {
             Section {
             } footer: {
                 Text("Calendar asks for access when you click Allow Calendar Access. It only reads your events, from every calendar on this Mac, and nothing leaves this Mac. Join appears on events with a Zoom, Meet, Teams, Webex, FaceTime, Whereby or Jitsi link.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        case .ethiopianCalendar:
+            Section {
+            } footer: {
+                Text("Shows the public holidays when offices close. Eid al-Fitr, Eid al-Adha and Mawlid follow the moon, so their dates are expected and the day announced can differ by one. Type a date like Meskerem 17, Tir 11 2019, Jan 7 or 2027-01-07 to see it in the other calendar. Click a date to copy it.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

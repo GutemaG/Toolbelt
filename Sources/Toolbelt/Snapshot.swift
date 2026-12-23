@@ -358,7 +358,7 @@ enum Snapshot {
                 let window = NSWindow(contentRect: CGRect(x: 200, y: 200, width: 440, height: 480), styleMask: [.titled], backing: .buffered, defer: false)
                 window.contentView = host
                 window.orderFrontRegardless()
-                for (tool, mode) in [(Tool.knock, "light"), (.launcher, "dark"), (.worldClock, "light"), (.worldClock, "dark"), (.timer, "light"), (.timer, "dark"), (.pomodoro, "light"), (.pomodoro, "dark"), (.breaks, "light"), (.breaks, "dark"), (.calendar, "light"), (.calendar, "dark"), (.nowPlaying, "light"), (.nowPlaying, "dark"), (.quickNote, "light"), (.quickNote, "dark"), (.networkSpeed, "light"), (.networkSpeed, "dark")] {
+                for (tool, mode) in [(Tool.knock, "light"), (.launcher, "dark"), (.worldClock, "light"), (.worldClock, "dark"), (.timer, "light"), (.timer, "dark"), (.pomodoro, "light"), (.pomodoro, "dark"), (.breaks, "light"), (.breaks, "dark"), (.calendar, "light"), (.calendar, "dark"), (.ethiopianCalendar, "light"), (.ethiopianCalendar, "dark"), (.nowPlaying, "light"), (.nowPlaying, "dark"), (.quickNote, "light"), (.quickNote, "dark"), (.networkSpeed, "light"), (.networkSpeed, "dark")] {
                     NSApp.appearance = NSAppearance(named: mode == "light" ? .aqua : .darkAqua)
                     model.tool = tool
                     try? await Task.sleep(for: .seconds(0.8))

@@ -172,6 +172,19 @@ extension ToolbeltView {
         case (125, false) where tool == .calendar && query.isEmpty: CalendarTool.shared.move(days: 7) // Down
         case (126, false) where tool == .calendar && query.isEmpty: CalendarTool.shared.move(days: -7) // Up
         case (36, _) where tool == .calendar, (76, _) where tool == .calendar: CalendarTool.shared.goToToday() // Return
+        case (123, true) where tool == .ethiopianCalendar: EthiopianCalendarTool.shared.moveMonth(by: -1) // Command-Left
+        case (124, true) where tool == .ethiopianCalendar: EthiopianCalendarTool.shared.moveMonth(by: 1) // Command-Right
+        case (123, false) where tool == .ethiopianCalendar && query.isEmpty: EthiopianCalendarTool.shared.move(days: -1) // Left
+        case (124, false) where tool == .ethiopianCalendar && query.isEmpty: EthiopianCalendarTool.shared.move(days: 1) // Right
+        case (125, false) where tool == .ethiopianCalendar && query.isEmpty: EthiopianCalendarTool.shared.move(days: 7) // Down
+        case (126, false) where tool == .ethiopianCalendar && query.isEmpty: EthiopianCalendarTool.shared.move(days: -7) // Up
+        case (36, _) where tool == .ethiopianCalendar, (76, _) where tool == .ethiopianCalendar: // Return: the typed date, or today
+            if let found = EthiopianCalendarTool.shared.parse(query) {
+                EthiopianCalendarTool.shared.select(found.date)
+                query = ""
+            } else if query.isEmpty {
+                EthiopianCalendarTool.shared.goToToday()
+            }
         case (36, _) where tool == .info && MacInfo.shared.showsGrid && query.isEmpty, (76, _) where tool == .info && MacInfo.shared.showsGrid && query.isEmpty:
             MacInfo.shared.open(MacInfo.shared.tab) // Return opens the chosen card
         case (36, _) where tool == .camera, (76, _) where tool == .camera: model.photoCount += 1 // Return takes a photo

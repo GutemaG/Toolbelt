@@ -125,6 +125,8 @@ struct ToolbeltView: View {
                 BreaksView()
             } else if tool == .calendar {
                 CalendarView(surface: surface, query: query)
+            } else if tool == .ethiopianCalendar {
+                EthiopianCalendarView(surface: surface, query: $query)
             } else if tool == .nowPlaying {
                 NowPlayingView(surface: surface, window: window)
             } else if tool == .quickNote {
@@ -284,6 +286,7 @@ struct ToolbeltView: View {
         case .timer: return "Type a Length, Like 12 or 1h30m"
         case .pomodoro: return "Type a Focus Length, Like 25"
         case .calendar: return "Search Events"
+        case .ethiopianCalendar: return "Type a Date, Like Tir 11 or Jan 7"
         case .nowPlaying: return "Now Playing"
         default: return "Search \(tool.title)"
         }

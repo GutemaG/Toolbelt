@@ -870,3 +870,17 @@ UX:
 - Surface: the panel uses the window background with a thin border, not glass. Tool colors: Quiet (gray, the open tool in the accent), Accent (all in the accent), Colorful (each tool its own color). They apply to tiles, Title Menu and Side Rail; Settings keeps its colored icons.
 - Words: "Back to all tools (⌘[)", "Tool colors", "Quiet", "Accent", "Colorful"
 Status: done
+
+### S-101 See the Ethiopian date and holidays
+As the user, I open Ethiopian Calendar and see the Ethiopian month with the Gregorian day under each date, the days offices close, and any date I type converted to the other calendar.
+Acceptance:
+- [unit] Fasika for known years; Pagume 6 before a year that starts on September 12; every public holiday of 2016 E.C. on its day; typed dates in English, Amharic and Gregorian; days that don't exist are refused.
+- [self] Opens on today; the grid is the Ethiopian month; 13 months make a year; the next six holidays in order; Genna on January 7; a typed date converts.
+- [snap] panel-ethiopianCalendar, popover-ethiopianCalendar, settings-ethiopianCalendar.
+- [manual] Click a date line to copy it; click a holiday to see its day; type "Tir 11" and press ↩.
+UX:
+- Flow: arrows or click -> a day in Ethiopian, Amharic and Gregorian; ⌘←→ month; ↩ Today; type a date -> it in both calendars -> ↩ shows it in the month.
+- Surface: its own tool in the panel and popover, Settings > Ethiopian Calendar. A dot marks holidays. Only public holidays when offices close: Enkutatash, Meskel, Genna, Timket, Adwa, Siklet, Fasika, Labour Day, Patriots' Victory Day, Derg Downfall Day, Eid al-Fitr, Eid al-Adha, Mawlid. The three that follow the moon say "Expected".
+- States: "Not a Date" for a typed text that isn't a real day.
+- Words: "Public Holidays", "Show in Month", "Expected", "Type a Date, Like Tir 11 or Jan 7"
+Status: done

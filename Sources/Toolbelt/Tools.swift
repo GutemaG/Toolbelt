@@ -4,7 +4,7 @@ import SwiftUI
 /// Every tool in Toolbelt. Settings pages, menu bar icons, shortcuts and the
 /// panel picker all read from this, so a new tool shows up everywhere at once.
 enum Tool: String, CaseIterable, Identifiable {
-    case launcher, clipboard, snippets, quickNote, screenshots, recording, colors, camera, windows, timer, pomodoro, breaks, calendar, worldClock, nowPlaying, sound, mixer, toggles, knock, system, info, networkSpeed, keepAwake
+    case launcher, clipboard, snippets, quickNote, screenshots, recording, colors, camera, windows, timer, pomodoro, breaks, calendar, ethiopianCalendar, worldClock, nowPlaying, sound, mixer, toggles, knock, system, info, networkSpeed, keepAwake
 
     var id: String { rawValue }
 
@@ -23,6 +23,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .pomodoro: "Pomodoro"
         case .breaks: "Breaks"
         case .calendar: "Calendar"
+        case .ethiopianCalendar: "Ethiopian Calendar"
         case .nowPlaying: "Now Playing"
         case .worldClock: "World Clock"
         case .sound: "Sound"
@@ -51,6 +52,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .pomodoro: "hourglass"
         case .breaks: "eye"
         case .calendar: "calendar"
+        case .ethiopianCalendar: "calendar.circle"
         case .nowPlaying: "music.note"
         case .worldClock: "globe"
         case .sound: "speaker.wave.2"
@@ -80,6 +82,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .pomodoro: "Focus and take breaks in turn, with the time left in the menu bar."
         case .breaks: "Rest your eyes every so often, except in calls, videos and anything you choose."
         case .calendar: "The month and your events, with a join button for calls."
+        case .ethiopianCalendar: "The Ethiopian month beside the Gregorian one, public holidays, and dates converted both ways."
         case .nowPlaying: "See and control the song in Music or Spotify."
         case .worldClock: "See the time in other cities, with one in the menu bar."
         case .sound: "Switch between speakers, headphones and AirPods."
@@ -109,6 +112,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .pomodoro: .orange
         case .breaks: .mint
         case .calendar: .red
+        case .ethiopianCalendar: .green
         case .nowPlaying: .pink
         case .worldClock: .teal
         case .sound: .cyan
@@ -137,6 +141,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .pomodoro: "Focus, then take a break"
         case .breaks: "Rest your eyes"
         case .calendar: "See the month and your events"
+        case .ethiopianCalendar: "See the Ethiopian date and holidays"
         case .nowPlaying: "Control what's playing"
         case .worldClock: "See the time in other cities"
         case .sound: "Choose the sound output"

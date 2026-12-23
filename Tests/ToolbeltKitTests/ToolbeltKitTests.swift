@@ -880,3 +880,78 @@ private func gregorian(firstWeekday: Int) -> Calendar {
     #expect(BreakRules.lengthTitle(300) == "5 min")
     #expect(BreakRules.timeTitle(minute: 13 * 60 + 5, locale: Locale(identifier: "en_GB")) == "13:05")
 }
+
+// MARK: Ethiopian calendar
+
+private let addis = TimeZone(identifier: "Africa/Addis_Ababa")!
+private let eth = EthiopianRules.ethiopian(timeZone: addis, firstWeekday: 2)
+private let greg = EthiopianRules.gregorian(timeZone: addis)
+private func g(_ y: Int, _ m: Int, _ d: Int) -> Date { greg.date(from: DateComponents(year: y, month: m, day: d))! }
+
+@Test("Fasika matches known years", arguments: [
+    (2023, 4, 16), (2024, 5, 5), (2025, 4, 20), (2026, 4, 12), (2027, 5, 2), (2030, 4, 28),
+])
+func fasikaDates(year: Int, month: Int, day: Int) {
+    let easter = EthiopianRules.fasika(gregorianYear: year)
+    #expect(easter.month == month && easter.day == day)
+}
+
+@Test func ethiopianNamesAndLeapYears() {
+    #expect(EthiopianRules.format(g(2026, 12, 23), in: eth) == "Tahsas 14, 2019")
+    #expect(EthiopianRules.formatAmharic(g(2026, 12, 23), in: eth) == "ታኅሣሥ 14 2019")
+    // Pagume has 6 days before a year that starts on September 12.
+    #expect(EthiopianRules.format(g(2023, 9, 11), in: eth) == "Pagume 6, 2015")
+    #expect(EthiopianRules.format(g(2023, 9, 12), in: eth) == "Meskerem 1, 2016")
+}
+
+@Test func holidaysOfAYear() {
+    let days = EthiopianRules.holidays(inEthiopianYear: 2016, ethiopian: eth, gregorian: greg)
+    func date(_ name: String) -> Date? { days.first { $0.name == name }?.date }
+    #expect(date("Enkutatash") == g(2023, 9, 12))
+    #expect(date("Meskel") == g(2023, 9, 28))
+    #expect(date("Genna") == g(2024, 1, 7))       // Tahsas 28 that year
+    #expect(date("Timket") == g(2024, 1, 20))     // Ter 11 after a Pagume 6
+    #expect(date("Adwa Victory Day") == g(2024, 3, 2))
+    #expect(date("Siklet") == g(2024, 5, 3))
+    #expect(date("Fasika") == g(2024, 5, 5))
+    #expect(date("Labour Day") == g(2024, 5, 1))
+    #expect(date("Patriots' Victory Day") == g(2024, 5, 5))
+    #expect(date("Derg Downfall Day") == g(2024, 5, 28))
+    #expect(date("Eid al-Fitr") == g(2024, 4, 10))
+    #expect(date("Eid al-Adha") == g(2024, 6, 16))
+    #expect(days.filter(\.isExpected).map(\.name).sorted() == ["Eid al-Adha", "Eid al-Fitr", "Mawlid"])
+    #expect(days == days.sorted { $0.date < $1.date })
+}
+
+@Test func upcomingHolidaysCrossTheNewYear() {
+    let next = EthiopianRules.upcoming(from: g(2026, 9, 1), count: 3, ethiopian: eth, gregorian: greg)
+    #expect(next.map(\.name) == ["Enkutatash", "Meskel", "Genna"])
+    #expect(next.allSatisfy { $0.date >= g(2026, 9, 1) })
+    #expect(EthiopianRules.holidays(on: g(2027, 1, 7), ethiopian: eth, gregorian: greg).map(\.name) == ["Genna"])
+    #expect(EthiopianRules.daysAway(from: g(2026, 12, 23), to: g(2027, 1, 7), gregorian: greg) == "In 15 days")
+    #expect(EthiopianRules.daysAway(from: g(2026, 12, 23), to: g(2026, 12, 24), gregorian: greg) == "Tomorrow")
+}
+
+@Test("Typed dates in either calendar", arguments: [
+    ("Meskerem 17 2019", 2026, 9, 27, true),
+    ("17 meskel", -1, -1, -1, false),
+    ("ጥር 11 2019", 2027, 1, 19, true),
+    ("Tir 11", 2027, 1, 19, true),
+    ("Jan 7 2027", 2027, 1, 7, false),
+    ("7 January 2027", 2027, 1, 7, false),
+    ("2027-01-07", 2027, 1, 7, false),
+    ("Pagume 6 2019", 2027, 9, 11, true),
+])
+func typedDates(text: String, year: Int, month: Int, day: Int, ethiopian: Bool) {
+    let found = EthiopianRules.parse(text, now: g(2026, 12, 23), ethiopian: eth, gregorian: greg)
+    if year < 0 { #expect(found == nil); return }
+    #expect(found?.date == g(year, month, day))
+    #expect(found?.typed == (ethiopian ? .ethiopian : .gregorian))
+}
+
+@Test func typedDatesThatDontExist() {
+    let now = g(2026, 12, 23)
+    for text in ["Pagume 6 2018", "Pagume 7", "Feb 30 2027", "Meskerem 31", "hello", "", "12", "ma 3"] {
+        #expect(EthiopianRules.parse(text, now: now, ethiopian: eth, gregorian: greg) == nil, "\(text)")
+    }
+}

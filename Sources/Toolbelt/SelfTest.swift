@@ -614,6 +614,28 @@ enum SelfTest {
             check("the next event skips all-day ones and has its call link", cal.nextEvent(at: .now)?.isAllDay == false && cal.upcoming.contains { $0.link != nil })
             check("search finds events by title and place", cal.search("dentist").count == 1 && cal.search("corner").count == 1 && cal.search("zzz").isEmpty)
 
+            // S-101 Ethiopian Calendar: the Ethiopian month, both dates, holidays, typed dates
+            let ethTool = EthiopianCalendarTool.shared
+            ethTool.opened()
+            let ethCal = ethTool.ethiopian
+            check("Ethiopian Calendar opens on today", ethCal.isDateInToday(ethTool.selected) && ethCal.isDate(ethTool.month, equalTo: .now, toGranularity: .month))
+            check("the grid is the Ethiopian month", ethTool.days.count == 42 && ethTool.days.contains { ethCal.isDateInToday($0) })
+            check("each day reads in both calendars", !ethTool.ethiopianText(.now).isEmpty && !ethTool.amharicText(.now).isEmpty && !ethTool.gregorianText(.now).isEmpty)
+            ethTool.move(days: 1)
+            check("an arrow moves a day", Calendar.current.isDateInTomorrow(ethTool.selected))
+            ethTool.goToToday()
+            for _ in 0..<13 { ethTool.moveMonth(by: 1) }
+            check("13 months make a year, Pagume included", ethCal.component(.year, from: ethTool.month) == ethCal.component(.year, from: .now) + 1
+                  && ethCal.component(.month, from: ethTool.month) == ethCal.component(.month, from: .now))
+            ethTool.goToToday()
+            let comingHolidays = ethTool.upcoming(6)
+            check("the next public holidays come in order", comingHolidays.count == 6 && comingHolidays == comingHolidays.sorted { $0.date < $1.date })
+            if let genna = ethTool.parse("Jan 7")?.date {
+                check("Genna is on January 7", ethTool.holidays(on: genna).map(\.name) == ["Genna"])
+            } else { check("Jan 7 is read as a date", false) }
+            check("a typed Ethiopian date converts", ethTool.parse("Meskerem 17 2019").map { ethTool.gregorianText($0.date) } == ethTool.gregorianText(ethTool.gregorian.date(from: DateComponents(year: 2026, month: 9, day: 27))!))
+            check("a date that doesn't exist is refused", ethTool.parse("Pagume 7") == nil && ethTool.parse("hello") == nil)
+
             // S-090 Now Playing: a sample song, and the scripts compile without touching a player
             let playing = NowPlaying.shared
             playing.start()
