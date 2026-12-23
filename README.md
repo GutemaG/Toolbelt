@@ -1,6 +1,6 @@
 # Toolbelt
 
-A native macOS menu bar app with 23 small tools in one place: app launcher, clipboard history, screenshots, notes, timers, eye breaks, world clock, network speed and more. Each one is a click or a shortcut away.
+A native macOS menu bar app with 24 small tools in one place: app launcher, clipboard history, screenshots, notes, timers, eye breaks, world clock, Ethiopian calendar, network speed and more. Each one is a click or a shortcut away.
 
 Everything is stored locally on your Mac, with no account and no server.
 
@@ -94,6 +94,7 @@ defaults delete com.birhanu.toolbelt
 | | Pomodoro | Focus and take breaks in turn |
 | | Breaks | Rest your eyes every so often, except in calls, videos and apps you choose |
 | | Calendar | The month and your events, with a join button for calls |
+| | Ethiopian Calendar | The Ethiopian month with the Gregorian day under each date, public holidays, and dates converted both ways |
 | | World Clock | See the time in other cities, with one in the menu bar |
 | **Sound** | Now Playing | See and control the song in Music or Spotify |
 | | Sound | Switch between speakers, headphones and AirPods |
